@@ -2,7 +2,7 @@
   "Id": "mgt2.samples.weekly-milestones",
   "Name": "Weekly Milestones",
   "Version": "1.0.0",
-  "Author": "MGT2 Mod Loader",
+  "Author": "PineconeLoader",
   "Description": "Tracks studio weeks in each save and posts milestones in the game's news feed.",
   "Entry": "WeeklyMilestones.dll",
   "Type": "Mgt2.Samples.WeeklyMilestones",

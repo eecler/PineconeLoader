@@ -5,7 +5,7 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
 game=${1:-"$HOME/Library/Application Support/Steam/steamapps/common/Mad Games Tycoon 2/Mad Games Tycoon 2.app"}
 managed="$game/Contents/Resources/Data/Managed"
 tools="$root/.research/tools"
-output="$root/dist/MGT2ModLoader"
+output="$root/dist/PineconeLoader"
 
 if [ ! -f "$managed/Assembly-CSharp.dll" ]; then
     printf '%s\n' "Game files missing in $managed. Pass the path to the installed .app." >&2

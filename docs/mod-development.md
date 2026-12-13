@@ -2,9 +2,11 @@
 
 ## Сборка и установка
 
-Моды и SDK используют `netstandard2.1`. Текущий адаптер игры рассчитан на macOS-сборку Steam с меткой `BUILD REL-2025.04.08A` и проверяет SHA-256 установленной `Assembly-CSharp.dll`. Поле `GameVersions` содержит метки из главного меню игры. Числовой Steam Build ID туда не входит.
+Моды и SDK используют `netstandard2.1`. PineconeLoader поддерживает `BUILD REL-2025.04.08A`. На macOS он проверяет SHA-256 установленной `Assembly-CSharp.dll`. В экспериментальном адаптере Windows и Proton проверяются Unity и поле `mainScript.buildVersion`. Поле `GameVersions` содержит метки из главного меню игры. Числовой Steam Build ID туда не входит.
 
-Из корня проекта соберите SDK и шаблон [CSharpMod](../templates/CSharpMod).
+Если вы скачали готовый архив SDK, откройте каталог `SDK` и выполните `dotnet build templates/CSharpMod -c Release -p:Mgt2SdkPath="$PWD/Mgt2.Api.dll"` в Bash или PowerShell.
+
+При работе из корня репозитория соберите SDK и шаблон [CSharpMod](../templates/CSharpMod).
 
 ```sh
 dotnet build src/Mgt2.Api -c Release
@@ -12,7 +14,7 @@ dotnet build templates/CSharpMod -c Release \
   -p:Mgt2SdkPath="$PWD/src/Mgt2.Api/bin/Release/netstandard2.1/Mgt2.Api.dll"
 ```
 
-Скопируйте `CSharpMod.dll` и `manifest.json` из `templates/CSharpMod/bin/Release/netstandard2.1` в отдельную папку `MGT2ModLoader/Mods/CSharpMod`. На macOS установщик размещает `MGT2ModLoader` рядом с игровым `.app`. Запустите игру через Steam и откройте **Mods → C# Starter → Write game info to log**. Кнопка **Журнал** открывает `loader.log`.
+Скопируйте `CSharpMod.dll` и `manifest.json` из `templates/CSharpMod/bin/Release/netstandard2.1` в отдельную папку `PineconeLoader/Mods/CSharpMod`. На macOS установщик размещает `PineconeLoader` рядом с игровым `.app`. Запустите игру через Steam и откройте **Mods → C# Starter → Write game info to log**. Кнопка **Журнал** открывает `loader.log`.
 
 Для собственного мода скопируйте шаблон и измените `Id`, `Name`, `Author`, `Description`, `Type` и имя сборки. `Type` должен совпадать с полным именем открытого класса, наследующего `Mgt2.Api.Mod` и имеющего открытый конструктор без параметров. `Entry` указывает на DLL относительно каталога мода. В мод входят собственная DLL, манифест и используемые им файлы. `Mgt2.Api.dll` поставляется с загрузчиком. Любые ссылки на DLL из установленной игры задавайте с `Private="false"`, чтобы исключить их из результатов сборки.
 

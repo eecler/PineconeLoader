@@ -2,7 +2,7 @@
   "Id": "mgt2.samples.development-quality",
   "Name": "Development Quality",
   "Version": "1.0.0",
-  "Author": "MGT2 Mod Loader",
+  "Author": "PineconeLoader",
   "Description": "Scales employee quality points during feature development for your own games in single-player. Set the multiplier before entering a game.",
   "Entry": "DevelopmentQuality.dll",
   "Type": "Mgt2.Samples.DevelopmentQuality",

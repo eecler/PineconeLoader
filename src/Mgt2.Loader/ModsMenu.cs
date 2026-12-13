@@ -90,6 +90,7 @@ internal static class ModsMenu
             var area = ((RectTransform)menu.transform).rect;
             window.sizeDelta = new Vector2(Mathf.Clamp(area.width - 20f, 500f, 820f),
                 Mathf.Clamp(area.height - 20f, 350f, 550f));
+            window.localScale = Vector3.one * Mathf.Clamp(Mathf.Min(area.width / 1070f, area.height / 730f), 1f, 2f);
             overlay.transform.SetAsLastSibling();
             SetMenuInteraction(false);
             overlay.SetActive(true);
@@ -150,6 +151,7 @@ internal static class ModsMenu
             title = Label(titleBox, 22, TextAnchor.MiddleLeft, FontStyle.Bold);
 
             var closeObject = Object.Instantiate(nativeTitle.Find("Button_Close").gameObject, header, false);
+            closeObject.name = "Button_Close";
             var closeRect = (RectTransform)closeObject.transform;
             Stretch(closeRect, Vector2.one, Vector2.one, new Vector2(-41, -35), new Vector2(-5, -4));
             close = closeObject.GetComponent<Button>();
@@ -210,10 +212,11 @@ internal static class ModsMenu
 
         private void Render()
         {
-            title.text = Translate("Mods", "Моды");
+            title.text = "PineconeLoader  •  " + Translate("Mods", "Моды");
             SetButtonText(safe, host.SafeMode ? Translate("Safe mode: on", "Без модов: вкл.") :
                 Translate("Safe mode: off", "Без модов: выкл."));
-            SetButtonText(restart, Translate("Restart", "Перезапуск"));
+            SetButtonText(restart, Application.platform == RuntimePlatform.WindowsPlayer
+                ? Translate("Save & quit", "Выйти из игры") : Translate("Restart", "Перезапуск"));
             SetButtonText(logs, Translate("Logs", "Журнал"));
             restart.interactable = host.RestartRequired;
             UpdateNotice();
@@ -260,7 +263,7 @@ internal static class ModsMenu
         {
             Clear(details);
             var name = Body(details, mod.Name ?? mod.Id, 21, FontStyle.Bold);
-            name.color = new Color(.96f, .87f, .56f);
+            name.color = new Color(.01f, .25f, .30f);
             Body(details, Translate("Author: ", "Автор: ") + (mod.Author ?? ""));
             Body(details, Translate("Version: ", "Версия: ") + (mod.Version ?? ""));
             Body(details, Translate("Status: ", "Состояние: ") + (mod.Status ?? ""));
@@ -271,7 +274,7 @@ internal static class ModsMenu
             Body(details, Translate("Incompatibilities: ", "Несовместимости: ") +
                 (mod.Incompatibilities.Count == 0 ? "—" : string.Join(", ", mod.Incompatibilities)));
             if (!string.IsNullOrWhiteSpace(mod.Error))
-                Body(details, Translate("Error: ", "Ошибка: ") + mod.Error).color = new Color(1f, .62f, .55f);
+                Body(details, Translate("Error: ", "Ошибка: ") + mod.Error).color = new Color(.52f, .05f, .02f);
 
             if (!string.IsNullOrWhiteSpace(mod.Id) && mod.Status != "Invalid")
             {
@@ -350,7 +353,7 @@ internal static class ModsMenu
         {
             notice.text = error ?? (host.RestartRequired ?
                 Translate("Changes apply after restart.", "Изменения вступят в силу после перезапуска.") : "");
-            notice.color = error == null ? Color.white : new Color(1f, .62f, .55f);
+            notice.color = error == null ? Color.black : new Color(.52f, .05f, .02f);
         }
 
         private Text Body(RectTransform parent, string value, int size = 16, FontStyle style = FontStyle.Normal)
@@ -368,7 +371,7 @@ internal static class ModsMenu
             text.fontSize = size;
             text.fontStyle = style;
             text.alignment = alignment;
-            text.color = Color.white;
+            text.color = alignment == TextAnchor.MiddleLeft && style == FontStyle.Bold ? Color.white : new Color(.075f, .105f, .14f);
             text.supportRichText = false;
             text.raycastTarget = false;
             text.verticalOverflow = VerticalWrapMode.Overflow;
@@ -385,7 +388,7 @@ internal static class ModsMenu
             var viewport = Rect(box, "Viewport");
             Stretch(viewport, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-16, 0));
             var backdrop = viewport.gameObject.AddComponent<Image>();
-            backdrop.color = new Color(0, 0, 0, .25f);
+            backdrop.color = new Color(1f, 1f, 1f, .42f);
             viewport.gameObject.AddComponent<RectMask2D>();
 
             content = Rect(viewport, "Content");

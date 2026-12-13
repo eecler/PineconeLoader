@@ -3,3 +3,10 @@
 **/obj/
 .DS_Store
 /dist/
+/portable/payload/
+/portable/*.syso
+/portable/portable
+/portable/portable.exe
+*.log
+*.sav
+.env*

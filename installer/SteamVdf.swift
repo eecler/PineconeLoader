@@ -1,5 +1,9 @@
 import Foundation
 
+func tr(_ english: String, _ russian: String) -> String {
+    Locale.preferredLanguages.first?.hasPrefix("ru") == true ? russian : english
+}
+
 enum InstallError: LocalizedError {
     case message(String)
 
@@ -32,10 +36,10 @@ struct SteamVdf {
         }
 
         func child(_ key: String) throws -> Entry? {
-            guard let entries else { throw InstallError.message("Unexpected Steam configuration structure.") }
+            guard let entries else { throw InstallError.message(tr("Unexpected Steam configuration structure.", "Неизвестная структура настроек Steam.")) }
             let matches = entries.filter { $0.key.caseInsensitiveCompare(key) == .orderedSame }
             guard matches.count <= 1 else {
-                throw InstallError.message("Steam configuration contains duplicate entries for \(key).")
+                throw InstallError.message(tr("Steam configuration contains duplicate entries for \(key).", "В настройках Steam повторяется поле \(key)."))
             }
             return matches.first
         }
@@ -138,7 +142,7 @@ struct SteamVdf {
         }
 
         private func malformed() -> InstallError {
-            .message("Steam configuration is malformed near byte \(position).")
+            .message(tr("Steam configuration is malformed near byte \(position).", "Ошибка в настройках Steam в районе байта \(position)."))
         }
     }
 }
@@ -155,18 +159,18 @@ struct SteamLaunchOptions {
         var node = vdf.root
         for key in ["UserLocalConfigStore", "Software", "Valve", "Steam", "apps"] {
             guard let child = try node.child(key) else {
-                throw InstallError.message("Steam has no game configuration yet. Sign in, open MGT2 in your Steam Library, then quit Steam.")
+                throw InstallError.message(tr("Steam has no game configuration yet. Sign in, open MGT2 in your Steam Library, then quit Steam.", "В Steam ещё нет настроек игры. Войдите в Steam, откройте MGT2 в библиотеке и выйдите из Steam."))
             }
             node = child.value
         }
         guard case .object(_, let close) = node else {
-            throw InstallError.message("Steam game configuration has an unknown format.")
+            throw InstallError.message(tr("Steam game configuration has an unknown format.", "Неизвестный формат настроек игры в Steam."))
         }
         appsClose = close
         app = try node.child(Self.appID)
         entry = try app?.value.child("LaunchOptions")
         if let entry, entry.value.text == nil {
-            throw InstallError.message("Steam has an unexpected LaunchOptions entry for MGT2.")
+            throw InstallError.message(tr("Steam has an unexpected LaunchOptions entry for MGT2.", "Неизвестный формат поля LaunchOptions для MGT2."))
         }
     }
 

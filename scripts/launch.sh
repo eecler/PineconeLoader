@@ -13,18 +13,18 @@ case "$game" in
     ./*.app|*.app)
         executable="$(CDPATH= cd -- "$game" && pwd -P)/Contents/MacOS/Mad Games Tycoon 2" ;;
     *)
-        printf '%s\n' "MGT2 Mod Loader: unexpected Steam executable '$game'." >&2
+        printf '%s\n' "PineconeLoader: unexpected Steam executable '$game'." >&2
         exit 2 ;;
 esac
 if [ ! -x "$executable" ]; then
-    printf '%s\n' "MGT2 Mod Loader: could not execute '$executable'." >&2
+    printf '%s\n' "PineconeLoader: could not execute '$executable'." >&2
     exit 2
 fi
 
 steam_libraries=${DYLD_INSERT_LIBRARIES:-${STEAM_DYLD_INSERT_LIBRARIES:-}}
 if [ ! -f "$root/libdoorstop.dylib" ] || [ ! -f "$root/core/Mgt2.Loader.dll" ] ||
    [ ! -f "$root/core/Mgt2.Api.dll" ] || [ ! -f "$root/core/0Harmony.dll" ]; then
-    printf '%s\n' 'MGT2 Mod Loader: incomplete installation; starting the original game.' >&2
+    printf '%s\n' 'PineconeLoader: incomplete installation; starting the original game.' >&2
     if [ -n "$steam_libraries" ]; then
         exec /usr/bin/arch -x86_64 -e "DYLD_INSERT_LIBRARIES=$steam_libraries" "$executable" "$@"
     fi

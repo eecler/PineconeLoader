@@ -48,7 +48,7 @@ struct SteamInstallation {
               info?["CFBundleExecutable"] as? String == Self.gameName,
               fm.isExecutableFile(atPath: game.appendingPathComponent("Contents/MacOS/\(Self.gameName)").path),
               fm.fileExists(atPath: game.appendingPathComponent("Contents/Resources/Data/Managed/Assembly-CSharp.dll").path) else {
-            throw InstallError.message("Select the Steam macOS installation of Mad Games Tycoon 2.")
+            throw InstallError.message(tr("Select the Steam macOS installation of Mad Games Tycoon 2.", "Выберите приложение Mad Games Tycoon 2 из библиотеки Steam на macOS."))
         }
     }
 
@@ -77,7 +77,7 @@ struct SteamInstallation {
         let files = (try? fm.contentsOfDirectory(atPath: userdata.path)) ?? []
         let available = files.compactMap { UInt32($0) }.filter { fm.fileExists(atPath: localConfig($0).path) }
         if available.count == 1 { return available[0] }
-        throw InstallError.message("Open MGT2 in the intended Steam account, quit Steam, and try again. The installer could not identify a unique active account.")
+        throw InstallError.message(tr("Open MGT2 in the intended Steam account, quit Steam, and try again. The installer could not identify a unique active account.", "Не удалось определить аккаунт. Откройте MGT2 в нужном аккаунте, выйдите из Steam и повторите попытку."))
     }
 
     func localConfig(_ account: UInt32) -> URL {
@@ -93,7 +93,7 @@ struct SteamInstallation {
 }
 
 struct Installer {
-    static let folderName = "MGT2ModLoader"
+    static let folderName = "PineconeLoader"
     private static let receiptName = ".installer.json"
     private static let payloadEntries = ["launch.sh", "libdoorstop.dylib", "core", "licenses"]
     private static let requiredFiles = [
@@ -116,6 +116,9 @@ struct Installer {
         game.deletingLastPathComponent().appendingPathComponent(Self.folderName, isDirectory: true)
     }
 
+    var installed: Bool { fm.fileExists(atPath: loaderDirectory.appendingPathComponent(Self.receiptName).path) }
+    var mods: URL { loaderDirectory.appendingPathComponent("Mods", isDirectory: true) }
+
     func install(from payload: URL) throws {
         try withInstallLock {
             try checkIdle()
@@ -124,14 +127,14 @@ struct Installer {
             let oldReceipt = try readReceipt()
             let account = try steam.activeAccount()
             if let oldReceipt, oldReceipt.account != account {
-                throw InstallError.message("This loader was installed for another Steam account. Remove it before installing for this account.")
+                throw InstallError.message(tr("This loader was installed for another Steam account. Remove it before installing for this account.", "Загрузчик уже установлен для другого аккаунта Steam. Сначала удалите его."))
             }
             let config = steam.localConfig(account)
             let current = try readConfig(config)
             let path = loaderDirectory.appendingPathComponent("launch.sh").path
             guard !path.contains("\""), !path.contains("\\"), !path.contains("%command%"),
                   path.unicodeScalars.allSatisfy({ $0.value >= 32 && $0.value != 127 }) else {
-                throw InstallError.message("The game folder path contains characters Steam cannot safely pass to the launcher.")
+                throw InstallError.message(tr("The game folder path contains characters Steam cannot safely pass to the launcher.", "Путь к игре содержит символы, которые Steam не сможет безопасно передать загрузчику."))
             }
             let wrapper = "\"\(path)\" %command%"
             let receipt: Receipt
@@ -139,14 +142,14 @@ struct Installer {
             if let oldReceipt, let currentValue = current.value,
                stripWrapper(oldReceipt.wrapper, from: currentValue) != nil {
                 guard oldReceipt.wrapper == wrapper else {
-                    throw InstallError.message("The Steam library has moved. Remove the old launcher option before installing in the new location.")
+                    throw InstallError.message(tr("The Steam library has moved. Remove the old launcher option before installing in the new location.", "Библиотека Steam перемещена. Удалите старый параметр запуска перед установкой в новой папке."))
                 }
                 receipt = oldReceipt
                 desired = currentValue
             } else {
                 let previous = current.value
                 if previous?.range(of: "%command%", options: .caseInsensitive) != nil {
-                    throw InstallError.message("MGT2 already has a Steam launch wrapper. Remove it in the game's Steam properties before installing.")
+                    throw InstallError.message(tr("MGT2 already has a Steam launch wrapper. Remove it in the game's Steam properties before installing.", "У MGT2 уже есть сторонняя команда запуска. Удалите её в свойствах игры в Steam перед установкой."))
                 }
                 receipt = Receipt(account: account, wrapper: wrapper, previous: previous, addedAppEntry: current.appWasMissing)
                 desired = wrapper + (previous.map { " " + $0 } ?? "")
@@ -154,6 +157,14 @@ struct Installer {
             let stage = try prepareStage(installed: oldReceipt != nil)
             var preserveStage = false
             defer { if !preserveStage { try? fm.removeItem(at: stage) } }
+            let modsDirectory = stage.appendingPathComponent("Mods")
+            if let type = try entryType(modsDirectory) {
+                guard type == .typeDirectory else {
+                    throw InstallError.message(tr("Mods must be a directory.", "Путь Mods должен указывать на папку."))
+                }
+            } else {
+                try fm.createDirectory(at: modsDirectory, withIntermediateDirectories: false)
+            }
             for name in Self.payloadEntries {
                 let source = payload.appendingPathComponent(name)
                 if try entryType(source) != nil {
@@ -177,7 +188,7 @@ struct Installer {
                     }
                 } catch {
                     preserveStage = true
-                    throw InstallError.message("The Steam option was unchanged, and automatic rollback of the loader folder failed. Keep \(stage.path) for recovery.")
+                    throw InstallError.message(tr("The Steam option was unchanged, and automatic rollback of the loader folder failed. Keep \(stage.path) for recovery.", "Параметры Steam не изменились. Не удалось восстановить прежнюю папку загрузчика. Сохраните \(stage.path) для восстановления."))
                 }
                 throw error
             }
@@ -188,7 +199,7 @@ struct Installer {
         try withInstallLock {
             try checkIdle()
             guard let receipt = try readReceipt() else {
-                throw InstallError.message("No loader installation receipt was found. Your mod files have been left in place.")
+                throw InstallError.message(tr("No loader installation receipt was found. Your mod files have been left in place.", "Не найдена квитанция установки. Ваши моды оставлены на месте."))
             }
             let config = steam.localConfig(receipt.account)
             let current = try readConfig(config)
@@ -197,7 +208,7 @@ struct Installer {
                 let originallyInstalled = receipt.wrapper + (receipt.previous.map { " " + $0 } ?? "")
                 desired = value == originallyInstalled ? receipt.previous : remainder
             } else if let value = current.value, value.contains("/\(Self.folderName)/launch.sh") {
-                throw InstallError.message("MGT2's Steam launch wrapper was edited. Remove the loader reference from the game's Steam properties before uninstalling.")
+                throw InstallError.message(tr("MGT2's Steam launch wrapper was edited. Remove the loader reference from the game's Steam properties before uninstalling.", "Команда запуска MGT2 была изменена. Уберите ссылку на загрузчик в свойствах игры в Steam перед удалением."))
             }
             let stage = try prepareStage(installed: true)
             defer { try? fm.removeItem(at: stage) }
@@ -217,14 +228,14 @@ struct Installer {
     private func readReceipt() throws -> Receipt? {
         guard let type = try entryType(loaderDirectory) else { return nil }
         guard type == .typeDirectory else {
-            throw InstallError.message("The loader directory is occupied by a file or symbolic link.")
+            throw InstallError.message(tr("The loader directory is occupied by a file or symbolic link.", "На месте папки загрузчика находится файл или символическая ссылка."))
         }
         let file = loaderDirectory.appendingPathComponent(Self.receiptName)
         guard let fileType = try entryType(file) else { return nil }
-        guard fileType == .typeRegular else { throw InstallError.message("Invalid loader receipt.") }
+        guard fileType == .typeRegular else { throw InstallError.message(tr("Invalid loader receipt.", "Некорректная квитанция установки.")) }
         let receipt = try JSONDecoder().decode(Receipt.self, from: Data(contentsOf: file))
         guard receipt.wrapper.hasPrefix("\"/"), receipt.wrapper.hasSuffix("/\(Self.folderName)/launch.sh\" %command%") else {
-            throw InstallError.message("Invalid loader receipt.")
+            throw InstallError.message(tr("Invalid loader receipt.", "Некорректная квитанция установки."))
         }
         return receipt
     }
@@ -237,12 +248,12 @@ struct Installer {
     private func validatePayload(_ payload: URL) throws {
         for file in Self.requiredFiles {
             if try entryType(payload.appendingPathComponent(file)) != .typeRegular {
-                throw InstallError.message("The installer package is missing \(file). Use a complete release.")
+                throw InstallError.message(tr("The installer package is missing \(file). Use a complete release.", "Отсутствует файл \(file). Скачайте полный архив релиза."))
             }
         }
         for directory in ["core", "licenses"] {
             if let type = try entryType(payload.appendingPathComponent(directory)), type != .typeDirectory {
-                throw InstallError.message("The installer package contains an invalid \(directory) directory.")
+                throw InstallError.message(tr("The installer package contains an invalid \(directory) directory.", "Повреждена папка \(directory) в установщике."))
             }
         }
     }
@@ -257,7 +268,7 @@ struct Installer {
                     let name = url.lastPathComponent
                     if Self.payloadEntries.contains(name) || name == Self.receiptName {
                         guard installed else {
-                            throw InstallError.message("An existing loader file has no receipt. Use the original uninstaller or move the old loader directory before continuing.")
+                            throw InstallError.message(tr("An existing loader file has no receipt. Use the original uninstaller or move the old loader directory before continuing.", "Установочные файлы без квитанции. Воспользуйтесь прежним установщиком для удаления или переместите старую папку."))
                         }
                         continue
                     }
@@ -279,7 +290,7 @@ struct Installer {
                 }
             }
             if result != 0 {
-                throw InstallError.message("Could not replace the loader folder: \(String(cString: strerror(errno))).")
+                throw InstallError.message(tr("Could not replace the loader folder: \(String(cString: strerror(errno))).", "Не удалось заменить папку загрузчика. \(String(cString: strerror(errno)))"))
             }
         } else {
             try fm.moveItem(at: stage, to: loaderDirectory)
@@ -297,7 +308,7 @@ struct Installer {
 
     private func readConfig(_ url: URL) throws -> SteamLaunchOptions {
         guard try entryType(url) == .typeRegular else {
-            throw InstallError.message("Steam's local configuration file could not be found.")
+            throw InstallError.message(tr("Steam's local configuration file could not be found.", "Локальный файл настроек Steam не найден."))
         }
         return try SteamLaunchOptions(data: Data(contentsOf: url))
     }
@@ -307,7 +318,7 @@ struct Installer {
         guard desired != current.value else { return }
         let changes = current.updating(to: desired, removeEmptyApp: removeEmptyApp)
         guard try Data(contentsOf: url) == current.source else {
-            throw InstallError.message("Steam configuration changed during installation. Quit Steam and try again.")
+            throw InstallError.message(tr("Steam configuration changed during installation. Quit Steam and try again.", "Настройки Steam изменились во время установки. Выйдите из Steam и повторите попытку."))
         }
         let stage = url.deletingLastPathComponent().appendingPathComponent(".mgt2-options-" + UUID().uuidString)
         defer { try? fm.removeItem(at: stage) }
@@ -324,22 +335,22 @@ struct Installer {
         }
         try checkIdle()
         guard try entryType(url) == .typeRegular, try Data(contentsOf: url) == current.source else {
-            throw InstallError.message("Steam configuration changed while the update was being prepared.")
+            throw InstallError.message(tr("Steam configuration changed while the update was being prepared.", "Настройки Steam изменились во время обновления. Выйдите из Steam и повторите попытку."))
         }
         let result = stage.path.withCString { source in
             url.path.withCString { destination in rename(source, destination) }
         }
         if result != 0 {
-            throw InstallError.message("Could not save the Steam launch option: \(String(cString: strerror(errno))).")
+            throw InstallError.message(tr("Could not save the Steam launch option: \(String(cString: strerror(errno))).", "Не удалось записать параметры запуска Steam. \(String(cString: strerror(errno)))"))
         }
     }
 
     private func withInstallLock(_ action: () throws -> Void) throws {
         let fd = open(steam.root.path, O_RDONLY | O_CLOEXEC)
-        guard fd >= 0 else { throw InstallError.message("Steam's local directory could not be opened.") }
+        guard fd >= 0 else { throw InstallError.message(tr("Steam's local directory could not be opened.", "Не удалось открыть локальную папку Steam.")) }
         defer { close(fd) }
         guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
-            throw InstallError.message("Another MGT2 installer is already running.")
+            throw InstallError.message(tr("Another MGT2 installer is already running.", "Уже запущен другой установщик PineconeLoader."))
         }
         try action()
     }

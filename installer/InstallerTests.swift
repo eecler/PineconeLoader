@@ -9,6 +9,7 @@ struct InstallerTests {
             try removeInsertedFields()
             try rejectOtherLaunchWrapper()
             try undoPayloadWhenConfigChanges()
+            try validateReleases()
             print("Installer fixtures passed.")
         } catch {
             FileHandle.standardError.write(Data((error.localizedDescription + "\n").utf8))
@@ -17,6 +18,31 @@ struct InstallerTests {
     }
 
     private static let fm = FileManager.default
+
+    private static func validateReleases() throws {
+        let digest = "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        func check(_ tag: String, prerelease: Bool = false, hash: String = digest) throws -> Release? {
+            let data = try JSONSerialization.data(withJSONObject: [
+                "tag_name": tag, "draft": false, "prerelease": prerelease,
+                "assets": [["name": "PineconeLoader-macOS.zip", "digest": hash, "size": 3]]
+            ] as [String: Any])
+            return try Release.available(in: data, current: "0.9.0")
+        }
+        try expect(try check("v0.9.0") == nil, "Equal release skipped")
+        try expect(try check("v0.8.90") == nil, "Older release skipped")
+        try expect(try check("v1.0.0", prerelease: true) == nil, "Prerelease skipped")
+        try expectFailure { _ = try check("v1.2.3/../../test") }
+        try expectFailure { _ = try check("v1.2.3", hash: "sha256:123") }
+        guard let update = try check("v0.10.0") else { throw InstallError.message("Missing newer release") }
+        let folder = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: folder) }
+        try expectFailure { _ = try update.store(Data("bad".utf8), in: folder) }
+        let content = Data("abc".utf8)
+        let file = try update.store(content, in: folder)
+        try expect(try Data(contentsOf: file) == content, "Verified asset saved")
+        try expectFailure { _ = try update.store(content, in: folder) }
+    }
 
     private static func preserveOptionsAndUserData() throws {
         try fixture { steam, game, payload in
@@ -28,6 +54,7 @@ struct InstallerTests {
             try write(configText(options: original), to: config)
             let installer = Installer(steam: steam, game: game, checkIdle: {})
             try installer.install(from: payload)
+            try expect(installer.installed && fm.fileExists(atPath: installer.mods.path), "Ready for mod installation")
             let wrapper = "\"\(installer.loaderDirectory.path)/launch.sh\" %command%"
             try expect(try option(config) == wrapper + " " + original, "Existing flags preserved")
             try expect(fm.isExecutableFile(atPath: "\(installer.loaderDirectory.path)/launch.sh"), "Launcher executable")
@@ -35,6 +62,8 @@ struct InstallerTests {
             let settings = installer.loaderDirectory.appendingPathComponent("config/my-mod.json")
             try write("my mod", to: addon)
             try write("my settings", to: settings)
+            try installer.install(from: payload)
+            try expect(try option(config) == wrapper + " " + original, "Reinstall keeps a single launch wrapper")
 
             let changed = try Data(contentsOf: config)
             let differentOtherGame = String(decoding: changed, as: UTF8.self)
@@ -179,7 +208,7 @@ struct InstallerTests {
         try write("\"users\" { \"\(SteamInstallation.steamIDBase + 42)\" { \"MostRecent\" \"1\" } }",
                   to: steam.root.appendingPathComponent("config/loginusers.vdf"))
         try write(configText(options: "other account option"), to: steam.localConfig(43))
-        let payload = base.appendingPathComponent("MGT2ModLoader")
+        let payload = base.appendingPathComponent("PineconeLoader")
         for file in ["launch.sh", "libdoorstop.dylib", "core/Mgt2.Loader.dll", "core/Mgt2.Api.dll", "core/0Harmony.dll"] {
             try write("PAYLOAD FIXTURE", to: payload.appendingPathComponent(file))
         }

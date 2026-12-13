@@ -2,7 +2,7 @@
 set -eu
 
 if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
-    echo "Usage: $0 <MGT2ModLoader payload directory> <output directory> [arm64|x86_64|universal]" >&2
+    echo "Usage: $0 <PineconeLoader payload directory> <output directory> [arm64|x86_64|universal]" >&2
     exit 64
 fi
 
@@ -19,7 +19,7 @@ source_dir=$(CDPATH="" cd -- "$(dirname -- "$0")" && pwd)
 payload=$(CDPATH="" cd -- "$1" && pwd)
 mkdir -p "$2"
 output=$(CDPATH="" cd -- "$2" && pwd)
-app_name="MGT2 Mod Loader Installer.app"
+app_name="PineconeLoader.app"
 if [ -e "$output/$app_name" ]; then
     echo "Choose an output directory without $app_name." >&2
     exit 1
@@ -35,9 +35,10 @@ done
 stage=$(mktemp -d "$output/.mgt2-installer.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
 app="$stage/$app_name"
-resources="$app/Contents/Resources/MGT2ModLoader"
+resources="$app/Contents/Resources/PineconeLoader"
 mkdir -p "$app/Contents/MacOS" "$resources"
 cp "$source_dir/Info.plist" "$app/Contents/Info.plist"
+cp "$source_dir/../assets/PineconeLoader.icns" "$app/Contents/Resources/PineconeLoader.icns"
 for item in launch.sh libdoorstop.dylib core licenses; do
     if [ -e "$payload/$item" ]; then
         /usr/bin/ditto "$payload/$item" "$resources/$item"
@@ -47,15 +48,15 @@ chmod 755 "$resources/launch.sh"
 
 build_slice() {
     xcrun swiftc -O -module-cache-path "$stage/module-cache" -target "$1-apple-macos14.0" \
-        "$source_dir/InstallerApp.swift" "$source_dir/InstallerCore.swift" "$source_dir/SteamVdf.swift" \
+        "$source_dir/InstallerApp.swift" "$source_dir/Releases.swift" "$source_dir/InstallerCore.swift" "$source_dir/SteamVdf.swift" \
         -o "$2"
 }
 if [ "$architecture" = universal ]; then
-    build_slice arm64 "$stage/Mgt2Installer-arm64"
-    build_slice x86_64 "$stage/Mgt2Installer-x86_64"
-    xcrun lipo -create "$stage/Mgt2Installer-arm64" "$stage/Mgt2Installer-x86_64" -output "$app/Contents/MacOS/Mgt2Installer"
+    build_slice arm64 "$stage/PineconeLoader-arm64"
+    build_slice x86_64 "$stage/PineconeLoader-x86_64"
+    xcrun lipo -create "$stage/PineconeLoader-arm64" "$stage/PineconeLoader-x86_64" -output "$app/Contents/MacOS/PineconeLoader"
 else
-    build_slice "$architecture" "$app/Contents/MacOS/Mgt2Installer"
+    build_slice "$architecture" "$app/Contents/MacOS/PineconeLoader"
 fi
 /usr/bin/codesign --sign - "$app"
 /usr/bin/codesign --verify --strict "$app"
