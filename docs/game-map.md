@@ -59,6 +59,6 @@ macOS хранит данные в `~/Library/Application Support/Eggcode/Mad Ga
 - ObjectCollisionRemoverReloaded патчит `objectScript.OnCollisionEnter`, `OnCollisionStay`, `OnCollisionExit`. Отчёт о проблеме загрузки показывает, почему проверка должна включать первый кадр после восстановления объектов. [Исходный код](https://github.com/blumenkohlbinary/ObjectCollisionRemoverReloaded/blob/main/ObjectCollisionRemoverReloaded.cs)
 - GameDev Assistant расширяет окно разработки, добавляет помощника и использует настройки BepInEx. Это отдельный пример дополнения интерфейса. [Проект](https://github.com/Aerin-the-Lion/MGT2mod.GameDev-Assistant)
 
-## Критерии bootstrap
+## Запуск PineconeLoader
 
-Первый кандидат — UnityDoorstop x86‑64 с ранним входом в Mono, после которого Unity lifecycle и Harmony предоставляют целевые хуки. Проверка на этом Mac должна показать запуск через Steam, загрузку сцены, работу Harmony под Rosetta, отсутствие изменений обеих игровых DLL и возврат к штатному запуску после деинсталляции. Установка должна заранее проверить хеши и избежать подмены чужих файлов. [UnityDoorstop](https://github.com/NeighTools/UnityDoorstop)
+На macOS Steam запускает обёртку, которая подключает [UnityDoorstop](https://github.com/NeighTools/UnityDoorstop) и передаёт процессу путь к сборке загрузчика. Вход в Mono регистрирует обработчик загрузки сцен. После сверки хеша загрузчик устанавливает патчи Harmony. В экспериментальном адаптере Windows и Proton загрузчик проверяет версию Unity и сериализованную метку игры при загрузке scene01. [Результаты проверки](verification.md)
