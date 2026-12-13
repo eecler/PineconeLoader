@@ -13,7 +13,7 @@ To uninstall, quit the game and Steam, open PineconeLoader, and click **Remove**
 
 On startup, the installer checks the [latest stable release](https://github.com/eecler/PineconeLoader/releases/latest) through the public GitHub API. Installation works offline. If an update is available, click **Download**. PineconeLoader checks the archive size and SHA-256 digest before saving it to Downloads. Unzip the archive, open the new app, and click **Reinstall**. Your mods and settings stay in place. The installer never runs downloads automatically.
 
-Publish macOS builds as `PineconeLoader-macOS.zip` under a version tag such as `v0.1.0`. GitHub supplies both the archive and its SHA-256 value in the release asset’s `digest` field. This check verifies file integrity. It does not authenticate the developer’s signature.
+Publish macOS builds as `PineconeLoader-macOS.zip` under a version tag such as `v0.1.1`. GitHub supplies both the archive and its SHA-256 value in the release asset’s `digest` field. This check verifies file integrity. It does not authenticate the developer’s signature.
 
 ## What changes
 
