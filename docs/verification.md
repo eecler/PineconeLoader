@@ -1,26 +1,32 @@
-# Проверка PineconeLoader 0.1.0
+**English** | [Русский](verification.ru.md)
 
-## Steam на macOS
+# PineconeLoader 0.1.0 verification
 
-Проверена версия MGT2 `BUILD REL-2025.04.08A` на Apple M4. Steam запустил игру через тестовую копию обёртки с отдельным домашним каталогом Unity. Перед тестами проверялся фактический путь `Application.persistentDataPath`. При несовпадении тест прекращался. Диагностические моды и профили не входят в распространяемый пакет.
+## Steam on macOS
 
-| Проверка | Наблюдение |
+The in-game test ran on Apple M4 with MGT2 `BUILD REL-2025.04.08A`. Steam launched the game using a test copy of the wrapper with a disposable Unity home directory. The test checked `Application.persistentDataPath` before running and stopped if the path did not match. Test profiles and diagnostic mods are excluded from the packages.
+
+| Check | Observed result |
 | --- | --- |
-| Запуск | UnityDoorstop загрузил сборку в Mono. В сцене `scene01` появилось меню Mods |
-| Пакеты и зависимости | Три демонстрационных мода загрузились. Ошибка в OnLoad тестового мода остановила его и заблокировала зависимый мод. Остальные продолжили работу |
-| Содержимое игры | Новая одиночная партия получила 304 тематики вместо 303. Orbital Botany доступна для использования. SDK вернул 19 жанров и список сотрудников |
-| События и патчи | Получены события дохода и завершения недели. С коэффициентом 1,5 вызов Work на 2 очка дал 3 очка качества, остаток работы изменился с 40 до 39 |
-| Сохранение | В тестовый слот 16 записаны состояние мода и тематический пакет. После загрузки через меню сохранились новая тематика, JSON мода и счётчик в одну неделю |
-| Защита слота | При отключённой Orbital Botany попытка загрузить слот 16 завершилась сообщением с ID недостающей тематики |
-| Безопасный режим | После выбора в Mods и перезапуска обнаружены шесть пакетов без запуска их кода |
-| Откат | Временная установка удалена. Параметр запуска Steam восстановлен. SHA-256 всех 17 исходных сохранений и двух игровых DLL совпали с контрольными значениями |
+| Startup | UnityDoorstop loaded the managed assembly in Mono. The Mods menu appeared in `scene01` |
+| Mods and dependencies | Three samples loaded. A deliberate exception in a test mod's OnLoad stopped that mod and blocked its dependent. The others continued running |
+| Game content | A fresh single-player world had 304 topics, up from 303. Orbital Botany was available. The SDK returned 19 genres and an employee list |
+| Events and patches | Income and end-of-week events fired. At a 1.5 multiplier, a 2-point Work call produced 3 quality points. Remaining work decreased from 40 to 39 |
+| Saving and loading | Test slot 16 stored mod state and the topic pack. Reloading through the game menu restored the topic, JSON state and one tracked week |
+| Missing topic | With Orbital Botany disabled, attempting to load slot 16 displayed the missing topic ID and stopped the load |
+| Safe mode | After enabling safe mode in Mods and restarting, the loader found six packages without executing their code |
+| Rollback | The test installation was removed, the Steam launch option was restored and SHA-256 hashes matched for all 17 original saves and both managed game DLLs |
 
-При первом прогоне загрузка остановилась из-за повторного открытия файла ES3. Теперь обработчик LoadThemes использует открытый игрой ES3Reader. Повторный прогон завершился успешно.
+An early run failed because the loader reopened a save while the game held an exclusive file handle. The LoadThemes hook now uses the game's active ES3Reader. The full save and reload test passed after this change.
 
-## Границы проверки
+## Scope
 
-В игре проверено ядро из исходников релиза в рабочем каталоге до переименования. Публичные сборки собираются без отладочных путей. Временные библиотеки Steam использовались для проверки установки, повторной установки, сохранения параметров, отказа при конфликте и отката. Для проверки обновлений использовались корректные и повреждённые архивы.
+The in-game test used the runtime built from the release sources in a working directory that still had its original name. Published binaries omit local debug paths. Temporary Steam libraries were used to test installation, reinstallation, settings preservation, collision handling and rollback. Update checks covered valid and corrupted archives.
 
-Для Windows и Linux собраны отдельные установщики x86-64. Проверки PE, конфигурации Steam и возврата исходных файлов выполнялись на тестовых данных. Для этих двух платформ нужно отдельно проверить загрузку через Steam, Unity Mono, Harmony, русскую локализацию, сохранение и повторный запуск. На Linux требуется Windows-версия игры через Proton. Отдельной сборки MGT2 для Linux в [списке депо](https://steamdb.info/app/1342330/depots/) нет.
+The Windows and Linux installers target x86-64. PE detection, Steam configuration and file restoration were tested on fixtures. Both platforms still need in-game checks covering Steam startup, Unity Mono, Harmony, Russian localization, save handling and relaunch. Linux uses the Windows build through Proton. The [Steam depot list](https://steamdb.info/app/1342330/depots/) has no separate Linux build.
 
-Пока JSON-пакеты добавляют тематики. Новые жанры, движки и платформы потребуют отдельных адаптеров и проверки всех зависимых таблиц. Сетевые партии с модами не проверялись.
+JSON packs currently add topics. New genres, engines and platforms require dedicated adapters and checks of the dependent tables. Multiplayer with mods has not been tested.
+
+## Live release checks
+
+The public GitHub API returned v0.1.0. The update clients, tested with an earlier version number and temporary output folders on macOS, downloaded the Windows, Linux and macOS packages. All three matched the published SHA-256 values. The macOS client also confirmed that v0.1.0 does not offer itself as an upgrade.

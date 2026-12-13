@@ -1,12 +1,14 @@
-# Разработка модов для MGT2
+**English** | [Русский](mod-development.ru.md)
 
-## Сборка и установка
+# Developing mods for MGT2
 
-Моды и SDK используют `netstandard2.1`. PineconeLoader поддерживает `BUILD REL-2025.04.08A`. На macOS он проверяет SHA-256 установленной `Assembly-CSharp.dll`. В экспериментальном адаптере Windows и Proton проверяются Unity и поле `mainScript.buildVersion`. Поле `GameVersions` содержит метки из главного меню игры. Числовой Steam Build ID туда не входит.
+## Build and install
 
-Если вы скачали готовый архив SDK, откройте каталог `SDK` и выполните `dotnet build templates/CSharpMod -c Release -p:Mgt2SdkPath="$PWD/Mgt2.Api.dll"` в Bash или PowerShell.
+Mods and the SDK target `netstandard2.1`. PineconeLoader supports `BUILD REL-2025.04.08A`. On macOS it verifies the SHA-256 hash of the installed `Assembly-CSharp.dll`. The experimental Windows and Proton adapter checks the Unity version and `mainScript.buildVersion`. Use the build labels shown in the game’s main menu for `GameVersions`. Steam’s numeric Build ID belongs to a different versioning system.
 
-При работе из корня репозитория соберите SDK и шаблон [CSharpMod](../templates/CSharpMod).
+If you downloaded the SDK archive, open the `SDK` directory and run `dotnet build templates/CSharpMod -c Release -p:Mgt2SdkPath="$PWD/Mgt2.Api.dll"` in Bash or PowerShell.
+
+If you cloned the repository, build the SDK and [CSharpMod template](https://github.com/eecler/PineconeLoader/tree/main/templates/CSharpMod) from the repository root.
 
 ```sh
 dotnet build src/Mgt2.Api -c Release
@@ -14,21 +16,23 @@ dotnet build templates/CSharpMod -c Release \
   -p:Mgt2SdkPath="$PWD/src/Mgt2.Api/bin/Release/netstandard2.1/Mgt2.Api.dll"
 ```
 
-Скопируйте `CSharpMod.dll` и `manifest.json` из `templates/CSharpMod/bin/Release/netstandard2.1` в отдельную папку `PineconeLoader/Mods/CSharpMod`. На macOS установщик размещает `PineconeLoader` рядом с игровым `.app`. Запустите игру через Steam и откройте **Mods → C# Starter → Write game info to log**. Кнопка **Журнал** открывает `loader.log`.
+Copy `CSharpMod.dll` and `manifest.json` from `templates/CSharpMod/bin/Release/netstandard2.1` to a new `PineconeLoader/Mods/CSharpMod` directory. On macOS, the installer places `PineconeLoader` beside the game’s `.app` bundle. Launch the game through Steam and choose **Mods → C# Starter → Write game info to log**. Click **Logs** to open `loader.log`.
 
-Для собственного мода скопируйте шаблон и измените `Id`, `Name`, `Author`, `Description`, `Type` и имя сборки. `Type` должен совпадать с полным именем открытого класса, наследующего `Mgt2.Api.Mod` и имеющего открытый конструктор без параметров. `Entry` указывает на DLL относительно каталога мода. В мод входят собственная DLL, манифест и используемые им файлы. `Mgt2.Api.dll` поставляется с загрузчиком. Любые ссылки на DLL из установленной игры задавайте с `Private="false"`, чтобы исключить их из результатов сборки.
+To create your own mod, copy the template and change `Id`, `Name`, `Author`, `Description`, `Type`, and the assembly name. Set `Type` to the fully qualified name of a public class that inherits from `Mgt2.Api.Mod` and has a public parameterless constructor. Set `Entry` to the DLL path relative to your mod directory.
 
-### Поля манифеста
+Package your DLL, manifest, and any files your mod needs. PineconeLoader supplies `Mgt2.Api.dll`. Set `Private="false"` on references to game DLLs to keep them out of your build output.
 
-| Поле | Назначение |
+### Manifest fields
+
+| Field | Purpose |
 | --- | --- |
-| `Id` | Уникальный стабильный идентификатор до 80 символов. Используйте строчные латинские буквы, цифры, `.`, `_` и `-`. Первый символ должен быть буквой или цифрой. |
-| `Name`, `Author`, `Description`, `Version` | Метаданные для меню. Версия числовая, например `1.2.0`. |
-| `GameVersions` | Список поддерживаемых меток сборок. |
-| `Entry`, `Type` | Точка входа C# мода. |
-| `Content` | Относительный путь к JSON-пакету тематик. `Content` можно использовать вместе с C# точкой входа. |
-| `Dependencies`, `Incompatibilities` | Массивы объектов с `Id`, необязательной включительной границей `MinVersion` и исключительной `BeforeVersion`. Зависимости загружаются до мода. |
-| `Settings` | Массив объектов `Key`, `Label`, `Kind`, `Default`. Поддерживаются `text`, `bool`, `int` и `float`. Значения записываются строками. У дробных значений используйте точку. |
+| `Id` | A unique, stable identifier of up to 80 characters. Use lowercase ASCII letters, digits, `.`, `_`, and `-`. Start with a letter or digit. |
+| `Name`, `Author`, `Description`, `Version` | Metadata shown in the menu. Use a numeric version such as `1.2.0`. |
+| `GameVersions` | Supported game build labels. |
+| `Entry`, `Type` | The C# entry point. |
+| `Content` | Relative path to a JSON topic pack. A mod can supply both `Content` and a C# entry point. |
+| `Dependencies`, `Incompatibilities` | Arrays of objects with an `Id` and optional version bounds. `MinVersion` is inclusive and `BeforeVersion` is exclusive. Dependencies load before your mod. |
+| `Settings` | An array of objects with `Key`, `Label`, `Kind`, and `Default`. Supported kinds are `text`, `bool`, `int`, and `float`. Store values as strings and use a decimal point for fractions. |
 
 ```json
 {
@@ -37,33 +41,37 @@ dotnet build templates/CSharpMod -c Release \
 }
 ```
 
-Пути `Entry` и `Content` остаются внутри каталога мода. При смене `Id` меняются ключи настроек, данных в сохранениях и полных идентификаторов тематик.
+Both `Entry` and `Content` must resolve to files inside the mod directory. Changing `Id` changes the keys for settings and save data, as well as the fully qualified IDs of your topics.
 
-## События и игровые данные
+## Events and game data
 
-| Метод `Mod` | Когда вызывается |
+| `Mod` method | When it runs |
 | --- | --- |
-| `OnLoad(IModContext)` | При инициализации мода. Сохраните контекст, зарегистрируйте действия и патчи. |
-| `OnWorldReady(IGameApi, bool loadedFromSave)` | Когда можно читать состояние одиночной игры. Сбрасывайте состояние предыдущего мира на новом вызове и восстанавливайте данные своего мода при загрузке слота. |
-| `OnWeekCompleted(GameDate)` | После штатного расчёта недели. Аргумент содержит дату завершённой недели. |
-| `OnTransaction(Transaction)` | После `Pay` или `Earn`. Структура передаёт сумму, категорию, остаток и направление операции. |
-| `OnRelease(Release)` | При переходе игры в состояние «на рынке». Данные содержат идентификаторы игры, разработчика и издателя и итоговый обзор. |
-| `OnSaving(int slot)`, `OnSaved(int slot)` | До штатной записи и после её успешного выполнения. Записывайте данные мода через `SetSaveData` в `OnSaving`. |
-| `OnUnload()` | При обычном выходе или остановке мода после ошибки. |
+| `OnLoad(IModContext)` | During mod initialization. Keep the context and register menu actions and patches here. |
+| `OnWorldReady(IGameApi, bool loadedFromSave)` | When single-player world data becomes available. Reset state from the previous world each time. If the game loaded a save, restore your mod’s data for that slot. |
+| `OnWeekCompleted(GameDate)` | After the game finishes its weekly calculations. The argument gives the date of the completed week. |
+| `OnTransaction(Transaction)` | After `Pay` or `Earn`. The transaction includes the amount, category, resulting balance, and direction. |
+| `OnRelease(Release)` | When a game goes on sale. The event includes the game, developer, and publisher IDs and the final review score. |
+| `OnSaving(int slot)`, `OnSaved(int slot)` | Before the game writes a save and after a successful write. Call `SetSaveData` in `OnSaving`. |
+| `OnUnload()` | During a normal shutdown or when the loader stops your mod after an error. |
 
-`IGameApi` возвращает дату, деньги, идентификатор компании игрока, списки игр, компаний, сотрудников, платформ и движков, названия жанров и тематик. Коллекции представляют снимки состояния. `GetGameText(int index)` читает текст в языке игры. Если нужны собственные переводы, выбирайте их по `LanguageIndex`, например `0` для английского и `9` для русского. `Notify(message)` публикует сообщение в штатной ленте. Перед вызовом API, которому нужен игровой мир, дождитесь `OnWorldReady` или проверьте `IsWorldReady`.
+`IGameApi` exposes the date, cash balance, player’s company ID, genre and topic names, and lists of games, companies, employees, platforms, and engines. Collections are snapshots. Wait for `OnWorldReady` or check `IsWorldReady` before calling methods that require a world.
 
-`IModContext.GetSetting(key)` возвращает значение из меню Mods или значение по умолчанию. Если кэшируете его, перечитайте перед началом игрового сеанса в `OnWorldReady`. `Log(message)` добавляет идентификатор мода к записи в `loader.log`. `RegisterMenuAction(id, label, callback)` добавляет кнопку в настройки выбранного мода. Её действие должно допускать запуск из главного меню без загруженного мира.
+`GetGameText(int index)` reads a string in the game’s current language. Use `LanguageIndex` to select your own translations, such as `0` for English or `9` for Russian. `Notify(message)` posts to the game’s news feed.
 
-`SetSaveData(json)` хранит JSON в выделенном поле Easy Save 3 того же слота. Данные разделяются по `Id`. Размер одной записи ограничен 256 000 символами. `GetSaveData()` возвращает предыдущую запись при загрузке слота, а `SetSaveData(null)` удаляет вашу запись при следующем сохранении. Для сложной структуры включайте собственную версию схемы и поддерживайте прежние форматы.
+`IModContext.GetSetting(key)` returns the value selected in Mods or its default. If you cache it, refresh it in `OnWorldReady` at the start of each session. `Log(message)` writes a line tagged with your mod ID to `loader.log`. `RegisterMenuAction(id, label, callback)` adds a button to your mod’s settings. Its callback must work from the main menu with no world loaded.
 
-### Runtime-патчи
+`SetSaveData(json)` stores JSON in a dedicated Easy Save 3 field in the same save slot. Entries are keyed by mod `Id` and limited to 256,000 characters each. `GetSaveData()` returns the previous entry when a slot loads. `SetSaveData(null)` removes your entry on the next save. For complex data, include a schema version and support older formats.
 
-Разрешайте точную сигнатуру метода на поддержанной сборке. `IModContext.Patch` принимает `MethodBase` цели и статический prefix или postfix с правилами параметров Harmony. Загрузчик присваивает патчам владельца на основе `Id` и снимает эти патчи при остановке мода. Сборка мода может использовать этот API без прямой зависимости от Harmony. Исключения в вызовах `Mod` перехватываются по отдельности. Вызовы вашего патча идут внутри метода игры, поэтому сами проверяйте игровой режим, состояние объектов и допустимые значения.
+### Runtime patches
 
-## Примеры
+Resolve the target method’s exact signature on the supported build. `IModContext.Patch` accepts the target `MethodBase` and a static prefix or postfix that follows Harmony’s parameter conventions. PineconeLoader uses your `Id` to identify patch ownership and removes your patches when the mod stops. You can use this API without referencing Harmony directly.
 
-Соберите оба примера C# из корня проекта. `GameManaged` указывает на каталог `Managed` установленной игры или её тестовой копии.
+The loader catches exceptions in individual `Mod` callbacks. A patch runs inside the game method itself, so check the game mode, object state, and input values in your patch.
+
+## Examples
+
+Build both C# examples from the repository root. Set `GameManaged` to the `Managed` directory of your game installation or test copy.
 
 ```sh
 managed="$HOME/Library/Application Support/Steam/steamapps/common/Mad Games Tycoon 2/Mad Games Tycoon 2.app/Contents/Resources/Data/Managed"
@@ -71,10 +79,14 @@ dotnet build samples/CSharp/WeeklyMilestones -c Release
 dotnet build samples/CSharp/DevelopmentQuality -c Release -p:GameManaged="$managed"
 ```
 
-| Пример | Что проверять в отдельной тестовой игре |
+| Example | What to check in a separate test game |
 | --- | --- |
-| [Weekly Milestones](../samples/CSharp/WeeklyMilestones) | Включите мод, выставьте интервал `1` и нажмите кнопку записи статуса. Начните одиночную игру, дождитесь недели и проверьте уведомление и журнал. Запишите тестовый слот и снова его загрузите. В журнале сравните `trackedWeeks` при сохранении и восстановлении, затем дождитесь следующей вехи. |
-| [Development Quality](../samples/CSharp/DevelopmentQuality) | Поставьте `2.0` до входа в тестовую одиночную игру. Мод умножает прирост очков геймплея, графики, звука и технологии при разработке фич собственной игры. Журнал подтверждает активное значение. Сравните начисление очков при `1.0` и `2.0` на одинаковых входных условиях. Длительность работы, баги, хайп и контракты используют штатные правила. |
-| [Orbital Botany](../samples/OrbitalBotany) | Скопируйте папку целиком в `Mods`. Начните одиночную игру и найдите тему «Орбитальная ботаника» в списке разработки. Укажите тему в проекте, сохранитесь в тестовый слот и проверьте её после загрузки. |
+| [Weekly Milestones](https://github.com/eecler/PineconeLoader/tree/main/samples/CSharp/WeeklyMilestones) | Enable the mod, set the interval to `1`, and click **Write milestone status to log**. Start a single-player game, wait one week, and check the notification and log. Save to a test slot, then reload it. Compare `trackedWeeks` in the save and load log entries and wait for the next milestone. |
+| [Development Quality](https://github.com/eecler/PineconeLoader/tree/main/samples/CSharp/DevelopmentQuality) | Set the multiplier to `2.0` before entering a single-player test game. The mod scales gameplay, graphics, sound, and technology points earned while developing features for your own games. Check the active value in the log. Compare point gains at `1.0` and `2.0` under the same conditions. Work duration, bugs, hype, and contracts follow the game’s usual rules. |
+| [Orbital Botany](https://github.com/eecler/PineconeLoader/tree/main/samples/OrbitalBotany) | Copy the entire folder into `Mods`. Start a single-player game and find **Orbital Botany** in the development topic list. Select it for a project, save to a test slot, then reload and verify the topic. |
 
-`OrbitalBotany` показывает текущий data-driven формат. Файл из поля `Content` содержит массив `Topics`. У темы обязательны устойчивый `Id`, название `Names.EN` и массив `FitsGenres` с ID существующих жанров от 0 до 18. Другие известные языки можно добавить в `Names`, при отсутствии перевода используется английский. `MarketGroup` принимает значения от 0 до 5. `InitiallyResearched` определяет доступность темы в новой игре. Сохранение с добавленными тематиками требует того же набора стабильных ID. Пользовательские локализации берутся из файлов мода. Формат охватывает тематики и их локализацию для одиночной игры.
+### JSON topic packs
+
+`OrbitalBotany` demonstrates the current data-driven format for single-player topics and translations. The file referenced by `Content` contains a `Topics` array. Each topic requires a stable `Id`, an English name in `Names.EN`, and a `FitsGenres` array of existing genre IDs from 0 to 18.
+
+Add translations for other supported languages to `Names`. Missing translations fall back to English. `MarketGroup` accepts values from 0 to 5. `InitiallyResearched` controls whether the topic is available when a new game starts. Loading a save with custom topics requires the same set of stable topic IDs.

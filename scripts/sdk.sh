@@ -9,7 +9,7 @@ trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/SDK/templates/CSharpMod" "$stage/SDK/docs" "$stage/Mods/OrbitalBotany"
 cp dist/PineconeLoader/core/Mgt2.Api.dll "$stage/SDK/"
 cp templates/CSharpMod/*.cs templates/CSharpMod/*.csproj templates/CSharpMod/manifest.json "$stage/SDK/templates/CSharpMod/"
-cp docs/mod-development.md "$stage/SDK/docs/"
+cp docs/mod-development.md docs/mod-development.ru.md "$stage/SDK/docs/"
 cp samples/OrbitalBotany/*.json "$stage/Mods/OrbitalBotany/"
 for sample in DevelopmentQuality WeeklyMilestones; do
     project=samples/CSharp/$sample

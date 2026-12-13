@@ -1,46 +1,48 @@
-# Установщик для Steam на macOS
+**English** | [Русский](README.ru.md)
 
-1. Закройте Mad Games Tycoon 2 и выберите «Выйти из Steam» в меню Steam.
-2. Откройте **PineconeLoader.app** и нажмите **Установить** (Install). Если найдено несколько установок, выберите нужную копию игры.
-3. Чтобы добавить моды, нажмите **Папка Mods**. Скопируйте каждый пакет в отдельную подпапку.
-4. Откройте Steam, перейдите на страницу Mad Games Tycoon 2 в библиотеке и нажмите **Играть**.
+# PineconeLoader for Steam on macOS
 
-Для удаления снова закройте игру и Steam, откройте установщик и нажмите **Удалить** (Remove). Установщик удалит компоненты загрузчика и вернёт прежние параметры запуска. Моды, их настройки и журналы сохранятся в **PineconeLoader** рядом с приложением игры. Игра и её сохранения находятся вне этой папки.
+1. Quit Mad Games Tycoon 2, then choose **Steam → Quit Steam**.
+2. Open **PineconeLoader.app** and click **Install**. If you have multiple copies of the game, use **Browse** to select the one you play.
+3. Click **Open Mods** and put each mod in its own subfolder.
+4. Open Steam, select Mad Games Tycoon 2 in your library, and click **Play**.
 
-## Обновления приложения
+To uninstall, quit the game and Steam, open PineconeLoader, and click **Remove**. The installer removes the loader and restores your launch options. Your mods, settings, and logs stay in the **PineconeLoader** folder next to the game. The game and its saves live outside that folder.
 
-При запуске PineconeLoader проверяет [последний стабильный релиз](https://github.com/eecler/PineconeLoader/releases/latest) через публичный GitHub API. Интернет нужен только для проверки и загрузки обновлений. Если доступна новая версия, нажмите **Скачать**. После проверки размера и SHA-256 архив появится в «Загрузках». Распакуйте его, откройте новую версию и нажмите **Переустановить**. Приложение оставляет старые моды и настройки и никогда не запускает загруженные файлы автоматически.
+## Updates
 
-Сборку для macOS публикуют в релизе с тегом вида `v0.1.0` под именем `PineconeLoader-macOS.zip`. Приложение сверяет SHA-256 с полем `digest` в данных GitHub. Для проверки целостности используется тот же источник, что и для загрузки. Эта проверка не подтверждает подпись разработчика.
+On startup, the installer checks the [latest stable release](https://github.com/eecler/PineconeLoader/releases/latest) through the public GitHub API. Installation works offline. If an update is available, click **Download**. PineconeLoader checks the archive size and SHA-256 digest before saving it to Downloads. Unzip the archive, open the new app, and click **Reinstall**. Your mods and settings stay in place. The installer never runs downloads automatically.
 
-## Что меняет установщик
+Publish macOS builds as `PineconeLoader-macOS.zip` under a version tag such as `v0.1.0`. GitHub supplies both the archive and its SHA-256 value in the release asset’s `digest` field. This check verifies file integrity. It does not authenticate the developer’s signature.
 
-В папке игры появляется **PineconeLoader** рядом с **Mad Games Tycoon 2.app**. Установщик находит Steam-библиотеки через **libraryfolders.vdf**, а папку игры — через манифест приложения **1342330**. Проверка выбранного приложения использует идентификатор пакета и файлы игрового клиента.
+## What changes
 
-Для последнего активного аккаунта меняется поле **Launch Options** игры. Установщик добавляет абсолютный путь к **launch.sh**, передаёт оригинальную команду Steam через **%command%** и оставляет обычные аргументы запуска. Предыдущее значение хранится в локальной квитанции установки с правами доступа владельца. При удалении меняется только соответствующая запись. Если после установки вы поправили аргументы после **%command%**, эти аргументы сохранятся. Другая существующая обёртка **%command%** требует разрешить конфликт в свойствах игры перед установкой.
+The installer creates a **PineconeLoader** folder beside **Mad Games Tycoon 2.app**. It finds Steam libraries through `libraryfolders.vdf`, reads the manifest for app ID `1342330`, and checks the selected app’s bundle ID and game files.
 
-Папку с игрой можно выбрать вручную. При смене Steam-библиотеки или аккаунта удалите загрузчик до переноса или повторной установки.
+For the last active Steam account, the installer adds the absolute path to `launch.sh` to the game’s **Launch Options**. Steam passes the original command through `%command%`. Existing arguments are preserved. If another launcher already uses `%command%`, resolve that conflict in the game’s Steam properties first.
 
-## Сборка пакета
+An owner-only local receipt stores the original launch options. Removal changes only this game’s entry and keeps any arguments you edited after `%command%`. Remove PineconeLoader before moving the game to another library or switching Steam accounts.
 
-Установщик запускается на macOS 14 и новее. Для сборки нужны инструменты командной строки Xcode. Для запуска игры на Apple Silicon требуется Rosetta, поскольку версия игры для Steam содержит x86‑64 Unity Player.
+See [Steam’s launch options guide](https://help.steampowered.com/en/faqs/view/7D01-D2DD-D75E-2955) and the [Steam for Mac discussion of %command%](https://github.com/ValveSoftware/steam-for-linux/issues/5548).
 
-Перед запуском команды соберите загрузчик. Передайте путь к подготовленной папке **PineconeLoader**, в которой есть **launch.sh**, **libdoorstop.dylib**, **core/Mgt2.Loader.dll**, **core/Mgt2.Api.dll** и **core/0Harmony.dll**. **licenses/** включается при наличии. В пакет входят файлы загрузчика и его зависимости.
+## Build
 
-~~~sh
+The installer requires macOS 14 or later. Building it requires Xcode Command Line Tools. On Apple silicon, the game requires Rosetta because Steam ships an x86-64 Unity Player.
+
+Build the loader first. The input directory must contain `launch.sh`, `libdoorstop.dylib`, `core/Mgt2.Loader.dll`, `core/Mgt2.Api.dll`, and `core/0Harmony.dll`. The script includes `licenses/` when present.
+
+```sh
 installer/build.sh dist/PineconeLoader dist
-~~~
+```
 
-Скрипт создаёт **dist/PineconeLoader.app** с локальной подписью. Эта сборка не прошла нотаризацию Apple. Gatekeeper может заблокировать её при первом запуске.
+The script creates **dist/PineconeLoader.app** with an ad hoc signature. Apple has not notarized this build, so Gatekeeper may block it on first launch.
 
-По умолчанию скрипт собирает установщик для архитектуры компьютера, на котором запущена сборка. Третий аргумент **arm64**, **x86_64** или **universal** позволяет выбрать другую архитектуру или собрать обе, если установленный Xcode поддерживает нужную цель.
+By default, the script targets the build machine’s architecture. Pass `arm64`, `x86_64`, or `universal` as the third argument to select a different target or build both architectures if your Xcode installation supports them.
 
-## Проверка установщика
+## Test
 
-~~~sh
+```sh
 installer/test.sh
-~~~
+```
 
-Фикстуры проверяют поиск игры во внешней библиотеке, выбор аккаунта, установку и удаление, сохранность модов и настроек, конфликт стороннего лаунчера и откат после изменения файла конфигурации. Тесты обновлений проверяют сравнение версий, отклонение повреждённого архива и защиту существующего файла от перезаписи. Все записи выполняются во временной папке.
-
-Описание параметров запуска Steam опубликовано в справке Valve. Поведение **%command%** на macOS отражено в обсуждении Steam for Mac. [Справка Steam](https://help.steampowered.com/en/faqs/view/7D01-D2DD-D75E-2955), [обсуждение Steam for Mac](https://github.com/ValveSoftware/steam-for-linux/issues/5548)
+The tests use a temporary directory. They cover external Steam libraries, account selection, installation and removal, mod and settings preservation, launcher conflicts, and rollback after a concurrent configuration change. Update tests check version ordering, reject corrupted downloads, and prevent overwriting an existing file.

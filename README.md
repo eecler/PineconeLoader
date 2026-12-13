@@ -1,50 +1,52 @@
+**English** | [Русский](README.ru.md)
+
 <img src="assets/PineconeLoader.png" alt="PineconeLoader" width="100">
 
 # PineconeLoader
 
-Загрузчик модов для **Mad Games Tycoon 2** в Steam. Устанавливает раздел **Моды / Mods** в главном меню. Поддерживает моды на C#, тематические пакеты JSON, настройки, зависимости, проверку версии игры и безопасный запуск. Для игроков всё необходимое включено в установщик.
+A mod loader and in-game mod manager for **Mad Games Tycoon 2** on Steam. Manage C# mods and JSON topic packs, adjust settings, inspect dependencies and start in safe mode from the **Mods** menu. The installer includes the runtime dependencies.
 
-## Скачать
+## Downloads
 
-| Платформа | Пакет | Что проверено |
+| Platform | Installer | Status |
 | --- | --- | --- |
-| macOS 14+, Apple Silicon и Intel | [PineconeLoader.app](https://github.com/eecler/PineconeLoader/releases/latest/download/PineconeLoader-macOS.zip) | Универсальная сборка. Игра проверена на Apple Silicon через Rosetta |
-| Linux x86-64, Steam Proton | [PineconeLoader-Linux](https://github.com/eecler/PineconeLoader/releases/latest/download/PineconeLoader-Linux.tar.gz) | Экспериментальная сборка. Нужна проверка в игре |
-| Windows x64 | [PineconeLoader.exe](https://github.com/eecler/PineconeLoader/releases/latest/download/PineconeLoader-Windows.zip) | Экспериментальная сборка. Нужна проверка в игре |
+| macOS 14+, Apple Silicon and Intel | [PineconeLoader.app](https://github.com/eecler/PineconeLoader/releases/latest/download/PineconeLoader-macOS.zip) | Universal build. Tested in-game on Apple Silicon with Rosetta |
+| Linux x86-64, Steam Proton | [PineconeLoader-Linux](https://github.com/eecler/PineconeLoader/releases/latest/download/PineconeLoader-Linux.tar.gz) | Experimental. In-game testing pending |
+| Windows x64 | [PineconeLoader.exe](https://github.com/eecler/PineconeLoader/releases/latest/download/PineconeLoader-Windows.zip) | Experimental. In-game testing pending |
 
-[Все релизы](https://github.com/eecler/PineconeLoader/releases) · [Моды для знакомства](https://github.com/eecler/PineconeLoader/releases/latest/download/PineconeLoader-Samples.zip) · [SDK и шаблон C#](https://github.com/eecler/PineconeLoader/releases/latest/download/PineconeLoader-SDK.zip)
+[All releases](https://github.com/eecler/PineconeLoader/releases) · [Sample mods](https://github.com/eecler/PineconeLoader/releases/latest/download/PineconeLoader-Samples.zip) · [SDK and C# template](https://github.com/eecler/PineconeLoader/releases/latest/download/PineconeLoader-SDK.zip)
 
-Совместимая сборка игры — `BUILD REL-2025.04.08A`, Steam build `20855306`. Моды рассчитаны на одиночную игру. Установщик macOS подписан локально, без нотаризации Apple. Windows-приложение без подписи издателя. Операционная система может предупредить о запуске.
+The supported game version is `BUILD REL-2025.04.08A`, Steam build `20855306`. Use mods in single-player. The macOS app has an ad hoc signature and has not been notarized by Apple. The Windows app is unsigned. Your operating system may show a warning on first launch.
 
-## Установка
+## Install
 
-1. Один раз запустите MGT2 через Steam. На Linux используйте Proton для [Windows-версии игры](https://steamdb.info/app/1342330/depots/). Закройте игру и полностью выйдите из Steam.
-2. Распакуйте архив и откройте PineconeLoader. На Linux при необходимости разрешите запуск файла в его свойствах. На macOS откроется окно приложения, на Linux и Windows — локальная страница в браузере. На Linux требуется рабочий стол с `xdg-open`.
-3. Проверьте найденную папку игры, нажмите **Установить**, затем **Папка Mods**. Скопируйте туда папки нужных модов из архива примеров. В каждой папке должен быть свой `manifest.json`.
-4. Запустите игру через Steam и откройте **Моды**. Выберите мод для просмотра описания, зависимостей, состояния, ошибок и настроек. После изменения состава модов перезапустите игру. На macOS для этого есть кнопка **Перезапуск**. На Windows и Linux выберите **Выйти из игры** и запустите игру через Steam.
+1. Launch MGT2 through Steam once. On Linux, run the [Windows build](https://steamdb.info/app/1342330/depots/) with Proton. Quit the game and exit Steam completely.
+2. Extract the archive and open PineconeLoader. On Linux, allow execution in the file properties if necessary. The installer opens a native window on macOS and a local page in your browser on Linux and Windows. Linux needs a desktop with `xdg-open`.
+3. Check the detected game folder, choose **Install**, then **Open Mods**. Copy the individual mod folders from the sample archive into this directory. Each folder should contain its own `manifest.json`.
+4. Start the game through Steam and select **Mods**. Choose a mod to see its description, dependencies, status, errors and settings. After enabling or disabling mods, choose **Restart** on macOS. On Windows and Linux, choose **Save & quit** and relaunch the game through Steam.
 
-Проверьте примеры на новой партии. **Orbital Botany** добавляет тематику с локализацией. **Development Quality** меняет множитель очков качества собственной игры. По умолчанию множитель равен 1. **Weekly Milestones** считает недели, выводит уведомления и добавляет действие в меню.
+Start a fresh game to try the samples. **Orbital Botany** adds a localized topic. **Development Quality** adjusts quality points for games developed by your company. It defaults to a multiplier of 1. **Weekly Milestones** counts weeks, posts notifications and adds a menu action.
 
-### Сохранения и диагностика
+### Saves and troubleshooting
 
-Перед игрой с модами сделайте копию сохранений. Сохранение с новыми тематиками требует их исходных ID. Если пакета нет, PineconeLoader блокирует загрузку и сообщает недостающий ID. Восстановите пакет и перезапустите игру. Загрузка такого слота после полного удаления загрузчика не защищена. Храните отдельные слоты для игры без модов.
+Back up your saves first. A save that uses custom topics needs their original IDs. If a pack is missing, PineconeLoader blocks loading and identifies the missing topic. Restore the pack and restart the game. Removing the loader also removes this protection. Keep separate slots for unmodded games.
 
-Включите **Без модов** и перезапустите игру для диагностики. Если загрузка модов оборвалась, при следующем старте включится безопасный режим. Кнопка **Журнал** открывает `PineconeLoader/loader.log`. C#-моды имеют права игрового процесса. Используйте только доверенные пакеты. Перехват исключений в обработчиках не защищает от всех сбоев стороннего кода.
+Turn on **Safe mode** and restart to diagnose problems. PineconeLoader also enters safe mode after an interrupted mod initialization. Choose **Logs** to open `PineconeLoader/loader.log`. Only install C# mods from trusted sources. They run with the same permissions as the game. The loader can catch callback exceptions, but a mod can still crash the game.
 
-### Обновления и удаление
+### Updates and removal
 
-При открытии **установщик** проверяет последний стабильный релиз на GitHub. Нажмите **Скачать**, распакуйте проверенный архив, откройте новую версию и выберите **Переустановить**. Проверяются размер и SHA-256 из GitHub Releases. Приложение не запускает скачанный код автоматически. Локальная установка работает без сети.
+The installer checks the latest stable GitHub release when opened. Choose **Download**, extract the verified archive, open the new version and select **Reinstall**. The installer checks the package size and SHA-256 against GitHub release metadata and leaves installation to you. Local installation also works offline.
 
-Для удаления закройте игру и Steam, откройте PineconeLoader и выберите **Удалить**. Моды и настройки останутся в папке `PineconeLoader` рядом с игрой. Установщик не переписывает игровые DLL. На macOS и Linux он восстанавливает параметр запуска Steam для игры. Для Windows и Proton устанавливаются файлы UnityDoorstop `winhttp.dll` и `doorstop_config.ini`. Конфликтующие файлы стороннего загрузчика нужно убрать его штатным деинсталлятором.
+To uninstall, quit the game and Steam, open PineconeLoader and choose **Remove** or **Uninstall**. Mods and settings remain in the `PineconeLoader` folder next to the game. The original game DLLs stay untouched. On macOS and Linux, the installer restores the game's Steam launch option. Windows and Proton use UnityDoorstop's `winhttp.dll` and `doorstop_config.ini`. If another loader owns those files, remove it with its own uninstaller first.
 
-## Разработка
+## Development
 
-- [Карта игры](docs/game-map.md) и [результаты проверки](docs/verification.md)
-- [SDK, события и формат манифеста](docs/mod-development.md)
-- [Шаблон](templates/CSharpMod), [примеры C#](samples/CSharp) и [контент JSON](samples/OrbitalBotany)
-- [Особенности macOS](installer/README.md)
+- [Game architecture](docs/game-map.md) and [verification results](docs/verification.md)
+- [SDK, events and manifest reference](docs/mod-development.md)
+- [C# template](templates/CSharpMod), [C# examples](samples/CSharp) and [JSON content](samples/OrbitalBotany)
+- [macOS installer](installer/README.md)
 
-Сборка всех пакетов на macOS требует локальной копии игры, .NET SDK, Xcode Command Line Tools, Go 1.23+ и MinGW-w64 windres. Начните с чистой папки вывода `dist`. Для нестандартной библиотеки передайте `package.sh` путь к игровому приложению, а `sdk.sh` путь к его папке Managed.
+Building all packages on macOS requires a local game installation, the .NET SDK, Xcode Command Line Tools, Go 1.23+ and MinGW-w64 windres. Start with a clean `dist` directory. For a custom Steam library, pass the path to the game app to `package.sh` and its Managed directory to `sdk.sh`.
 
 ```sh
 ./scripts/package.sh
@@ -55,8 +57,8 @@ ditto -c -k --norsrc --keepParent dist/PineconeLoader.app dist/PineconeLoader-ma
 ./scripts/sdk.sh
 ```
 
-Для тестов установщика Windows и Proton без игровых файлов выполните `cd portable && go test ./...`. Скрипт `portable.sh` дополнительно проверяет локальный HTTP-интерфейс и собирает исполняемые файлы со встроенным пакетом.
+Run `cd portable && go test ./...` to test the Windows and Proton installers without game files. The `portable.sh` script also tests the local HTTP interface and embeds the runtime in each executable.
 
-### Компоненты
+### Components
 
-В пакетах используются [UnityDoorstop 4.6.0](https://github.com/NeighTools/UnityDoorstop/tree/v4.6.0) ([исходный код](https://github.com/NeighTools/UnityDoorstop/archive/refs/tags/v4.6.0.zip), LGPL 2.1) и [Harmony 2.4.3](https://github.com/pardeike/Harmony) (MIT). Лицензии входят в папку `licenses`. Для загрузки не требуются BepInEx и MelonLoader. Игровые сборки и ресурсы не распространяются. PineconeLoader — независимый проект сообщества.
+Packages include [UnityDoorstop 4.6.0](https://github.com/NeighTools/UnityDoorstop/tree/v4.6.0) ([source](https://github.com/NeighTools/UnityDoorstop/archive/refs/tags/v4.6.0.zip), LGPL 2.1) and [Harmony 2.4.3](https://github.com/pardeike/Harmony) (MIT). See the installed `licenses` directory. BepInEx and MelonLoader are not required. PineconeLoader is an independent community project. No game assemblies or assets are distributed.
