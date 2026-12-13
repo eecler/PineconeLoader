@@ -141,13 +141,14 @@ internal sealed class TopicContent
             writer.Write<string>(SaveKey, string.Join("\n", ids));
     }
 
-    private static void AfterLoadThemes(savegameScript __instance, string filename)
+    private static void AfterLoadThemes(savegameScript __instance, ES3Reader reader)
     {
         var game = __instance.GetComponent<mainScript>();
         if (game.multiplayer || current.topics.Count == 0)
             return;
 
-        var saved = current.ReadSave(filename);
+        // The game holds an exclusive read handle throughout savegameScript.Load.
+        var saved = current.ReadSave(reader);
         var catalog = __instance.GetComponent<themes>();
         // The base loader clears the market groups on a different topic count.
         if (saved.Research.Length != VanillaTopics)
@@ -198,6 +199,11 @@ internal sealed class TopicContent
         if (reader == null)
             throw new FileNotFoundException("The save file is missing.");
 
+        return ReadSave(reader);
+    }
+
+    private SavedTopics ReadSave(ES3Reader reader)
+    {
         var research = reader.Read<float[]>("themes_RES_POINTS_LEFT");
         var levels = reader.Read<int[]>("themes_LEVEL");
         var market = reader.Read<int[]>("themes_MARKT");

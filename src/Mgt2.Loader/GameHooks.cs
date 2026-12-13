@@ -25,7 +25,7 @@ namespace Mgt2.Loader
 
         public string Build => Current.buildVersion;
         public int LanguageIndex => Current.GetComponent<settingsScript>().language;
-        public bool IsWorldReady => worldReady && current && !current.multiplayer;
+        public bool IsWorldReady => worldReady && current is not null && current && !current.multiplayer;
         public GameDate Date => GameDateOf(World);
         public long Cash => World.money;
         public int PlayerCompanyId => World.myID;
