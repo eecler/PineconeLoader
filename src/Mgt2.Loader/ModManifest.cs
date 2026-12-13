@@ -12,7 +12,7 @@ namespace Mgt2.Loader
 {
     internal sealed class ModManifest
     {
-        private static readonly Regex IdFormat = new Regex("^[a-z0-9][a-z0-9._-]{0,79}$", RegexOptions.CultureInvariant);
+        private static readonly Regex IdFormat = new Regex(@"^[a-z0-9][a-z0-9._-]{0,79}\z", RegexOptions.CultureInvariant);
 
         public string Id { get; set; } = "";
         public string Name { get; set; } = "";

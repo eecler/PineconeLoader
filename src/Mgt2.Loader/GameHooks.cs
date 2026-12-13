@@ -58,7 +58,7 @@ namespace Mgt2.Loader
                         entry => new GameEntity(entry.myID, entry.myName, game.myID));
                 case EntityKind.Platforms:
                     return Snapshot(game.arrayPlatformsScripts,
-                        entry => new GameEntity(entry.myID, entry.myName, entry.ownerID));
+                        entry => new GameEntity(entry.myID, entry.GetName(), entry.ownerID));
                 case EntityKind.Engines:
                     return Snapshot(game.arrayEnginesScripts,
                         entry => new GameEntity(entry.myID, entry.myName, entry.ownerID));

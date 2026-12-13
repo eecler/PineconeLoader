@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
-using System.Text.RegularExpressions;
 using HarmonyLib;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -12,28 +12,30 @@ using UnityEngine;
 
 namespace Mgt2.Loader;
 
-internal sealed class TopicContent
+internal sealed class GameContent
 {
     private const int VanillaTopics = 303;
-    private const int VanillaGenres = 19;
+    private const int VanillaGenres = ContentCatalog.GenreCount;
+    private const string ContentKey = "pinecone.catalogs.v1";
+    private readonly ContentCatalog catalogs = new(Path.Combine(Application.dataPath, "Extern", "Text", "DATA"));
+    private readonly ConditionalWeakTable<themes, ContentCatalog.Layout> worlds = new();
     private const string SaveKey = "mgt2.modloader.topics.v1";
     private static readonly string[] Languages =
     {
         "EN", "GE", "TU", "CH", "FR", "ES", "KO", "PB", "HU", "RU",
         "CT", "PL", "CZ", "AR", "IT", "RO", "JA", "UA", "LA", "TH"
     };
-    private static readonly Regex TopicId = new("^[a-z0-9][a-z0-9._-]*\\z", RegexOptions.CultureInvariant);
     private static readonly FieldInfo[] NameFields = Languages
         .Select(code => AccessTools.Field(typeof(textScript), "themes_" + code))
         .ToArray();
-    private static TopicContent current;
+    private static GameContent current;
 
     private readonly Harmony harmony;
     private readonly Action<string> log;
     private readonly SortedDictionary<string, Topic> topics = new(StringComparer.Ordinal);
     private readonly ConditionalWeakTable<themes, string[]> layouts = new();
 
-    internal TopicContent(Harmony harmony, Action<string> log)
+    internal GameContent(Harmony harmony, Action<string> log)
     {
         this.harmony = harmony;
         this.log = log;
@@ -41,24 +43,28 @@ internal sealed class TopicContent
 
     internal void Register(string modId, string packPath)
     {
-        if (modId == null || !TopicId.IsMatch(modId))
-            throw new InvalidDataException("A topic pack requires a valid mod ID.");
+        if (modId == null || !ContentCatalog.EntryId.IsMatch(modId))
+            throw new InvalidDataException("A content pack requires a valid mod ID.");
         var json = JObject.Parse(File.ReadAllText(packPath), new JsonLoadSettings
         {
             DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error
         });
-        var pack = json.ToObject<Pack>(JsonSerializer.Create(new JsonSerializerSettings
+        // Older topic-only packs also accepted camel-case property names.
+        var topicProperty = json.Properties().SingleOrDefault(p => p.Name.Equals("Topics", StringComparison.OrdinalIgnoreCase));
+        if (topicProperty != null && topicProperty.Name != "Topics")
+            topicProperty.Replace(new JProperty("Topics", topicProperty.Value));
+        var definitions = json["Topics"]?.ToObject<Topic[]>(JsonSerializer.Create(new JsonSerializerSettings
         {
             MissingMemberHandling = MissingMemberHandling.Error,
             MetadataPropertyHandling = MetadataPropertyHandling.Ignore
         }));
-        if (pack?.Topics == null || pack.Topics.Length == 0)
-            throw new InvalidDataException("A topic pack must contain at least one topic.");
+        if (json["Topics"] != null && definitions == null)
+            throw new InvalidDataException("Topics must be an array.");
 
         var pending = new Dictionary<string, Topic>(StringComparer.Ordinal);
-        foreach (var topic in pack.Topics)
+        foreach (var topic in definitions ?? Array.Empty<Topic>())
         {
-            if (topic?.Id == null || !TopicId.IsMatch(topic.Id))
+            if (topic?.Id == null || !ContentCatalog.EntryId.IsMatch(topic.Id))
                 throw new InvalidDataException("Topic IDs must use lowercase ASCII letters, digits, dots, hyphens or underscores.");
             var key = modId + ":" + topic.Id;
             if (topics.ContainsKey(key) || pending.ContainsKey(key))
@@ -71,19 +77,34 @@ internal sealed class TopicContent
                     name.Value.Any(char.IsControl) || name.Value.Contains("<") || name.Value.Contains(">"))
                     throw new InvalidDataException("Invalid localized name for topic " + key + " (" + name.Key + ").");
             }
-            if (topic.FitsGenres == null || topic.FitsGenres.Any(genre => genre < 0 || genre >= VanillaGenres))
-                throw new InvalidDataException("Topic " + key + " must use built-in genre IDs from 0 through 18.");
+            if (topic.FitsGenres == null) throw new InvalidDataException("Missing FitsGenres for " + key + ".");
             if (topic.MarketGroup < 0 || topic.MarketGroup > 5)
                 throw new InvalidDataException("Topic " + key + " must use a market group from 0 through 5.");
             pending.Add(key, topic);
         }
 
+        bool mixed = catalogs.Register(modId, json);
+        try
+        {
+            foreach (var topic in pending.Values)
+            {
+                topic.MixedPack = mixed;
+                foreach (var genre in topic.FitsGenres)
+                    catalogs.Resolve(modId, "Genres", genre);
+            }
+        }
+        catch
+        {
+            catalogs.Remove(modId);
+            throw;
+        }
         foreach (var entry in pending)
             topics.Add(entry.Key, entry.Value);
     }
 
     internal void Remove(string modId)
     {
+        catalogs.Remove(modId);
         var prefix = modId + ":";
         foreach (var key in topics.Keys.Where(id => id.StartsWith(prefix, StringComparison.Ordinal)).ToArray())
             topics.Remove(key);
@@ -94,6 +115,27 @@ internal sealed class TopicContent
         if (NameFields.Any(field => field?.FieldType != typeof(string[])))
             throw new MissingFieldException("MGT2 topic localization fields differ from the supported build.");
         current = this;
+        foreach (var (type, method) in new[]
+        {
+            (typeof(genres), nameof(genres.LoadGenres)),
+            (typeof(gameplayFeatures), nameof(gameplayFeatures.LoadGameplayFeatures)),
+            (typeof(engineFeatures), nameof(engineFeatures.LoadEngineFeatures)),
+            (typeof(publisher), nameof(publisher.LoadPublisher)),
+            (typeof(hardware), nameof(hardware.LoadHardwareKomponenten)),
+            (typeof(hardwareFeatures), nameof(hardwareFeatures.LoadHardwareFeatures)),
+            (typeof(platforms), nameof(platforms.LoadPlatforms))
+        })
+        {
+            var original = AccessTools.DeclaredMethod(type, method, new[] { typeof(string) })
+                ?? throw new MissingMethodException(type.FullName, method);
+            harmony.Patch(original, transpiler: new HarmonyMethod(typeof(GameContent), nameof(ExtendRead)));
+        }
+        Patch(typeof(Menu_Start), nameof(Menu_Start.BUTTON_Multiplayer), prefix: nameof(BeforeMultiplayer));
+        Patch(typeof(Menu_Start), nameof(Menu_Start.BUTTON_MultiplayerJoin), prefix: nameof(BeforeMultiplayer));
+        Patch(typeof(Menu_Start), nameof(Menu_Start.BUTTON_NewGame), prefix: nameof(BeforeNewGame));
+        Patch(typeof(Menu_Start), nameof(Menu_Start.BUTTON_Sandbox), prefix: nameof(BeforeNewGame));
+        Patch(typeof(genres), nameof(genres.GetScreenshot), prefix: nameof(UseBaseScreenshots));
+        Patch(typeof(genres), nameof(genres.GetScreenshotTexture2D), prefix: nameof(UseBaseScreenshots));
         Patch(typeof(mainScript), nameof(mainScript.LoadContent), postfix: nameof(AfterLoadContent));
         Patch(typeof(savegameScript), "SaveThemes", postfix: nameof(AfterSaveThemes));
         Patch(typeof(savegameScript), "LoadThemes", postfix: nameof(AfterLoadThemes));
@@ -106,8 +148,56 @@ internal sealed class TopicContent
         var original = AccessTools.DeclaredMethod(type, method)
             ?? throw new MissingMethodException(type.FullName, method);
         harmony.Patch(original,
-            prefix == null ? null : new HarmonyMethod(typeof(TopicContent), prefix),
-            postfix == null ? null : new HarmonyMethod(typeof(TopicContent), postfix));
+            prefix == null ? null : new HarmonyMethod(typeof(GameContent), prefix),
+            postfix == null ? null : new HarmonyMethod(typeof(GameContent), postfix));
+    }
+
+    // Only transform the string consumed by these seven game methods. No global
+    // file hooks, temporary files or writes into the Steam installation.
+    private static IEnumerable<CodeInstruction> ExtendRead(IEnumerable<CodeInstruction> instructions)
+    {
+        int reads = 0;
+        foreach (var instruction in instructions)
+        {
+            yield return instruction;
+            if (instruction.operand is not MethodInfo method || method.Name != nameof(TextReader.ReadToEnd) ||
+                !typeof(TextReader).IsAssignableFrom(method.DeclaringType)) continue;
+            reads++;
+            yield return new CodeInstruction(OpCodes.Ldarg_1);
+            yield return new CodeInstruction(OpCodes.Ldarg_0);
+            yield return new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(GameContent), nameof(Expand)));
+        }
+        if (reads != 1) throw new InvalidDataException("Unexpected catalog reader in this build.");
+    }
+
+    private static string Expand(string original, string filename, Component component)
+    {
+        var game = component.GetComponent<mainScript>();
+        return game && !game.multiplayer ? current.catalogs.Expand(filename, original) : original;
+    }
+
+    // The game caches platforms and publishers when leaving setup. It skips the
+    // entire catalog load if a platform still exists in the current scene.
+    private static bool BeforeMultiplayer() => AllowSetup(true);
+    private static bool BeforeNewGame() => AllowSetup(false);
+
+    private static bool AllowSetup(bool multiplayer)
+    {
+        if (!current.catalogs.Any || !GameObject.FindGameObjectWithTag("Platform")) return true;
+        var game = GameObject.FindGameObjectWithTag("Main").GetComponent<mainScript>();
+        bool extended = current.worlds.TryGetValue(game.GetComponent<themes>(), out var world) && world.Ids.Count > 0;
+        if (extended != multiplayer) return true;
+        game.guiMain_.MessageBox(game.GetComponent<settingsScript>().language == 9
+            ? "Перезапустите игру перед сменой режима. В памяти остался каталог предыдущей партии."
+            : "Restart before switching modes. The previous setup's catalog is still in memory.", closeMenu: false);
+        return false;
+    }
+
+    private static void UseBaseScreenshots(genres __instance, ref int genre_)
+    {
+        if (genre_ < VanillaGenres || !current.worlds.TryGetValue(__instance.GetComponent<themes>(), out var layout)) return;
+        int index = genre_ - VanillaGenres;
+        if (index < layout.BaseGenres.Length) genre_ = layout.BaseGenres[index];
     }
 
     private static void AfterLoadContent(mainScript __instance)
@@ -117,7 +207,6 @@ internal sealed class TopicContent
         {
             if (__instance.multiplayer)
             {
-                // Backing out of single-player setup can leave its catalog on this scene instance.
                 if (current.layouts.TryGetValue(catalog, out _))
                 {
                     __instance.GetComponent<textScript>().LoadContent_Themes();
@@ -125,35 +214,87 @@ internal sealed class TopicContent
                 }
                 return;
             }
+            if (!current.worlds.TryGetValue(catalog, out var layout))
+            {
+                layout = current.catalogs.Snapshot();
+                current.worlds.Add(catalog, layout);
+                if (layout.BaseGenres.Length > 0)
+                {
+                    var features = __instance.GetComponent<gameplayFeatures>();
+                    for (int i = 0; i < layout.BaseGenres.Length; i++)
+                        for (int j = 0; j < Math.Min(ContentCatalog.GameplayCount, features.gameplayFeatures_GOOD.GetLength(0)); j++)
+                        {
+                            features.gameplayFeatures_GOOD[j, VanillaGenres + i] = features.gameplayFeatures_GOOD[j, layout.BaseGenres[i]];
+                            features.gameplayFeatures_BAD[j, VanillaGenres + i] = features.gameplayFeatures_BAD[j, layout.BaseGenres[i]];
+                        }
+                    ApplyGenreFit(catalog, layout);
+                }
+                if (layout.Ids.Count > 0) current.log("Applied catalogs: " + JsonConvert.SerializeObject(layout.Ids));
+            }
             if (current.topics.Count != 0 && !current.layouts.TryGetValue(catalog, out _))
-                current.Apply(catalog, __instance.GetComponent<textScript>(), null);
+                current.Apply(catalog, __instance.GetComponent<textScript>(), null, layout);
         }
         catch (Exception e)
         {
-            current.log("Could not apply topic packs: " + e);
+            current.log("Could not apply content packs: " + e);
         }
+    }
+
+    private static void ApplyGenreFit(themes catalog, ContentCatalog.Layout layout)
+    {
+        for (int i = 0; i < layout.BaseGenres.Length; i++)
+            for (int j = 0; j < VanillaTopics; j++)
+                catalog.themes_FITGENRE[j, VanillaGenres + i] = catalog.themes_FITGENRE[j, layout.BaseGenres[i]];
     }
 
     private static void AfterSaveThemes(savegameScript __instance, ES3Writer writer)
     {
+        if (__instance.GetComponent<mainScript>().multiplayer) return;
         var catalog = __instance.GetComponent<themes>();
-        if (!__instance.GetComponent<mainScript>().multiplayer && current.layouts.TryGetValue(catalog, out var ids))
+        if (current.layouts.TryGetValue(catalog, out var ids) && ids.Length > 0)
             writer.Write<string>(SaveKey, string.Join("\n", ids));
+        if (current.worlds.TryGetValue(catalog, out var layout) && layout.Ids.Count > 0)
+            writer.Write<string>(ContentKey, JsonConvert.SerializeObject(layout));
     }
 
     private static void AfterLoadThemes(savegameScript __instance, ES3Reader reader)
     {
         var game = __instance.GetComponent<mainScript>();
-        if (game.multiplayer || current.topics.Count == 0)
-            return;
+        if (game.multiplayer) return;
 
         // The game holds an exclusive read handle throughout savegameScript.Load.
-        var saved = current.ReadSave(reader);
+        var layout = current.ReadCatalogs(reader);
         var catalog = __instance.GetComponent<themes>();
-        // The base loader clears the market groups on a different topic count.
+        current.worlds.Remove(catalog);
+        current.worlds.Add(catalog, layout);
+        current.layouts.Remove(catalog);
+        ApplyGenreFit(catalog, layout);
+        if (current.topics.Count == 0) return;
+        var saved = current.ReadSave(reader);
         if (saved.Research.Length != VanillaTopics)
             catalog.Load_THEMES_MGSR("EN/Themes_EN.txt");
-        current.Apply(catalog, __instance.GetComponent<textScript>(), saved);
+        current.Apply(catalog, __instance.GetComponent<textScript>(), saved, layout);
+    }
+
+    private ContentCatalog.Layout ReadCatalogs(ES3Reader reader)
+    {
+        var layout = catalogs.ReadLayout(reader.Read<string>(ContentKey, default(string)));
+        foreach (var table in layout.Ids.Keys)
+        {
+            // Companies and platforms are live objects and may change in number.
+            var count = table switch
+            {
+                "Genres" => reader.Read<int[]>("genres_LEVEL").Length,
+                "EngineFeatures" => reader.Read<int[]>("engineFeatures_TYP").Length,
+                "GameplayFeatures" => reader.Read<int[]>("gameplayFeatures_TYP").Length,
+                "Hardware" => reader.Read<int[]>("hardware_TYP").Length,
+                "HardwareFeatures" => reader.Read<float[]>("hardFeat_QUALITY").Length,
+                _ => layout.Count(table)
+            };
+            if (count != layout.Count(table))
+                throw new InvalidDataException(table + " count does not match the content index map.");
+        }
+        return layout;
     }
 
     private static bool BeforeLoadButton(int i)
@@ -185,8 +326,8 @@ internal sealed class TopicContent
             {
                 var settings = game.GetComponent<settingsScript>();
                 string message = settings && settings.language == 9
-                    ? "Не удалось загрузить сохранение. Проверьте набор тематик в разделе Mods."
-                    : "Could not load the save. Check the topic packs in Mods.";
+                    ? "Не удалось загрузить сохранение. Проверьте пакеты контента в разделе «Моды»."
+                    : "Could not load the save. Check the content packs in Mods.";
                 gui.MessageBox(message + "\n" + e.Message, closeMenu: false);
             }
             return false;
@@ -199,6 +340,7 @@ internal sealed class TopicContent
         if (reader == null)
             throw new FileNotFoundException("The save file is missing.");
 
+        ReadCatalogs(reader);
         return ReadSave(reader);
     }
 
@@ -220,7 +362,7 @@ internal sealed class TopicContent
         foreach (var id in ids)
         {
             var separator = id.IndexOf(':');
-            if (separator <= 0 || !TopicId.IsMatch(id.Substring(0, separator)) || !TopicId.IsMatch(id.Substring(separator + 1)))
+            if (separator <= 0 || !ContentCatalog.EntryId.IsMatch(id.Substring(0, separator)) || !ContentCatalog.EntryId.IsMatch(id.Substring(separator + 1)))
                 throw new InvalidDataException("The save has an invalid topic ID in its index map.");
             if (!topics.ContainsKey(id))
                 throw new InvalidDataException("Missing required topic " + id + ".");
@@ -228,10 +370,14 @@ internal sealed class TopicContent
         return new SavedTopics(ids, research, levels, market, uses ?? new int[count]);
     }
 
-    private void Apply(themes catalog, textScript text, SavedTopics saved)
+    private void Apply(themes catalog, textScript text, SavedTopics saved, ContentCatalog.Layout layout)
     {
         var savedIds = saved?.Ids ?? Array.Empty<string>();
-        var ids = savedIds.Concat(topics.Keys.Except(savedIds, StringComparer.Ordinal)).ToArray();
+        // Keep the old topic-only behavior, but do not introduce half of a
+        // mixed pack into a world that predates its native catalogs.
+        var additions = topics.Keys.Where(key => saved == null || !topics[key].MixedPack);
+        var ids = savedIds.Concat(additions.Except(savedIds, StringComparer.Ordinal)).ToArray();
+        if (ids.Length == 0) return;
         var total = VanillaTopics + ids.Length;
         var sourceFit = catalog.themes_FITGENRE;
         if (sourceFit.GetLength(0) != VanillaTopics || sourceFit.GetLength(1) < VanillaGenres ||
@@ -261,8 +407,12 @@ internal sealed class TopicContent
         {
             var slot = VanillaTopics + index;
             var topic = topics[ids[index]];
+            var prefix = ids[index].Substring(0, ids[index].IndexOf(':') + 1);
             foreach (var genre in topic.FitsGenres)
-                fit[slot, genre] = true;
+            {
+                int column = genre.Type == JTokenType.Integer ? (int)genre : layout.GenreIndex(prefix + (string)genre);
+                if (column >= 0) fit[slot, column] = true;
+            }
             groups[slot] = topic.MarketGroup;
             if (index >= savedIds.Length && topic.InitiallyResearched)
                 research[slot] = 0f;
@@ -290,16 +440,12 @@ internal sealed class TopicContent
         return result;
     }
 
-    private sealed class Pack
-    {
-        public Topic[] Topics { get; set; }
-    }
-
     private sealed class Topic
     {
+        internal bool MixedPack;
         public string Id { get; set; }
         public Dictionary<string, string> Names { get; set; }
-        public int[] FitsGenres { get; set; } = Array.Empty<int>();
+        public JToken[] FitsGenres { get; set; } = Array.Empty<JToken>();
         public int MarketGroup { get; set; }
         public bool InitiallyResearched { get; set; }
     }

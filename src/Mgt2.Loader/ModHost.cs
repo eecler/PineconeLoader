@@ -25,7 +25,7 @@ namespace Mgt2.Loader
         private readonly List<ModInfo> active = new List<ModInfo>();
         private readonly LoaderSettings settings;
         private Dictionary<string, ModInfo> unique = new Dictionary<string, ModInfo>(StringComparer.Ordinal);
-        private TopicContent? topics;
+        private GameContent? content;
         private bool initialized;
         private bool attemptedHooks;
         private bool startupSafeMode;
@@ -92,8 +92,8 @@ namespace Mgt2.Loader
                     throw new InvalidOperationException("Unity did not use the requested test profile.");
                 harmony = new Harmony("mgt2.loader");
                 Game.Install(harmony);
-                topics = new TopicContent(harmony, message => Log("[topics] " + message));
-                topics.Install();
+                content = new GameContent(harmony, message => Log("[content] " + message));
+                content.Install();
                 Log("Runtime hooks installed.");
             }
             catch (Exception error)
@@ -101,7 +101,7 @@ namespace Mgt2.Loader
                 Log("Hooks unavailable. Game continues without the loader. " + error);
                 try { harmony?.UnpatchAll(harmony.Id); }
                 catch (Exception cleanup) { Log("Hook cleanup failed. " + cleanup); }
-                topics = null;
+                content = null;
                 if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MGT2_TEST_PROFILE")))
                     Application.Quit(2);
             }
@@ -383,7 +383,7 @@ namespace Mgt2.Loader
             try
             {
                 if (mod.Manifest.Content != null)
-                    topics!.Register(mod.Id, ChildFile(mod.Folder, mod.Manifest.Content));
+                    content!.Register(mod.Id, ChildFile(mod.Folder, mod.Manifest.Content));
                 if (mod.Manifest.Entry != null)
                 {
                     string assemblyPath = ChildFile(mod.Folder, mod.Manifest.Entry);
@@ -401,7 +401,7 @@ namespace Mgt2.Loader
             }
             catch (Exception error)
             {
-                topics?.Remove(mod.Id);
+                content?.Remove(mod.Id);
                 Failure(mod, "OnLoad", error);
             }
         }
