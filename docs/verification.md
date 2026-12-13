@@ -1,8 +1,8 @@
 **English** | [Русский](verification.ru.md)
 
-# PineconeLoader 0.1.0 verification
+# PineconeLoader verification
 
-## Steam on macOS
+## 0.1.0 — Steam on macOS
 
 The in-game test ran on Apple M4 with MGT2 `BUILD REL-2025.04.08A`. Steam launched the game using a test copy of the wrapper with a disposable Unity home directory. The test checked `Application.persistentDataPath` before running and stopped if the path did not match. Test profiles and diagnostic mods are excluded from the packages.
 
@@ -25,8 +25,19 @@ The in-game test used the runtime built from the release sources in a working di
 
 The Windows and Linux installers target x86-64. PE detection, Steam configuration and file restoration were tested on fixtures. Both platforms still need in-game checks covering Steam startup, Unity Mono, Harmony, Russian localization, save handling and relaunch. Linux uses the Windows build through Proton. The [Steam depot list](https://steamdb.info/app/1342330/depots/) has no separate Linux build.
 
-JSON packs currently add topics. New genres, engines and platforms require dedicated adapters and checks of the dependent tables. Multiplayer with mods has not been tested.
+The published 0.1.0 build supports topic-only JSON packs. Multiplayer with mods has not been tested.
 
 ## Live release checks
 
 The public GitHub API returned v0.1.0. The update clients, tested with an earlier version number and temporary output folders on macOS, downloaded the Windows, Linux and macOS packages. All three matched the published SHA-256 values. The macOS client also confirmed that v0.1.0 does not offer itself as an upgrade.
+
+## 0.1.1 — Content API
+
+An isolated macOS profile ran Northstar and Orbital Botany on MGT2 `BUILD REL-2025.04.08A`. The test created a single-player game, advanced one week, saved to a test slot and reloaded through the menu.
+
+- The new and reloaded worlds contained 20 genres and 305 topics. Checks covered the Russian name for Expedition, its focus and compatibility with built-in topics and gameplay features, and the Polar Night link to Expedition.
+- Compass 8 kept Northstar Works as its owner and Waypoints as a requirement. The game restored Tile Terrain, the Northstar N8 CPU and the stationary-only Map Dial console feature.
+- With Northstar removed, the loader stopped the load before entering the world and reported the missing ID `mgt2.samples.northstar:expedition`.
+- A 0.1.0 test slot with Orbital Botany retained 19 genres, 304 topics and 172 components with Northstar enabled. Orbital Botany remained at index 303.
+
+Run `dotnet run --project tests/Content -c Release` to check parsing, references, pack rollback, saved ID order and modified game table conflicts without starting MGT2. The in-game checks did not cover a full campaign, Windows, Proton or multiplayer.

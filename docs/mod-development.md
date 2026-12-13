@@ -30,7 +30,7 @@ Package your DLL, manifest, and any files your mod needs. PineconeLoader supplie
 | `Name`, `Author`, `Description`, `Version` | Metadata shown in the menu. Use a numeric version such as `1.2.0`. |
 | `GameVersions` | Supported game build labels. |
 | `Entry`, `Type` | The C# entry point. |
-| `Content` | Relative path to a JSON topic pack. A mod can supply both `Content` and a C# entry point. |
+| `Content` | Relative path to a JSON content pack. A mod can supply both `Content` and a C# entry point. |
 | `Dependencies`, `Incompatibilities` | Arrays of objects with an `Id` and optional version bounds. `MinVersion` is inclusive and `BeforeVersion` is exclusive. Dependencies load before your mod. |
 | `Settings` | An array of objects with `Key`, `Label`, `Kind`, and `Default`. Supported kinds are `text`, `bool`, `int`, and `float`. Store values as strings and use a decimal point for fractions. |
 
@@ -41,7 +41,7 @@ Package your DLL, manifest, and any files your mod needs. PineconeLoader supplie
 }
 ```
 
-Both `Entry` and `Content` must resolve to files inside the mod directory. Changing `Id` changes the keys for settings and save data, as well as the fully qualified IDs of your topics.
+Both `Entry` and `Content` must resolve to files inside the mod directory. Changing `Id` changes the keys for settings and save data, as well as the fully qualified IDs of your content entries.
 
 ## Events and game data
 
@@ -85,8 +85,48 @@ dotnet build samples/CSharp/DevelopmentQuality -c Release -p:GameManaged="$manag
 | [Development Quality](https://github.com/eecler/PineconeLoader/tree/main/samples/CSharp/DevelopmentQuality) | Set the multiplier to `2.0` before entering a single-player test game. The mod scales gameplay, graphics, sound, and technology points earned while developing features for your own games. Check the active value in the log. Compare point gains at `1.0` and `2.0` under the same conditions. Work duration, bugs, hype, and contracts follow the game’s usual rules. |
 | [Orbital Botany](https://github.com/eecler/PineconeLoader/tree/main/samples/OrbitalBotany) | Copy the entire folder into `Mods`. Start a single-player game and find **Orbital Botany** in the development topic list. Select it for a project, save to a test slot, then reload and verify the topic. |
 
-### JSON topic packs
+## Content API
 
-`OrbitalBotany` demonstrates the current data-driven format for single-player topics and translations. The file referenced by `Content` contains a `Topics` array. Each topic requires a stable `Id`, an English name in `Names.EN`, and a `FitsGenres` array of existing genre IDs from 0 to 18.
+Copy `samples/Northstar` to `PineconeLoader/Mods`. The SDK includes this example under `templates/Northstar`. To create your own pack, change `Id`, `Name`, `Author` and `Description` in `manifest.json`. Set `"Content": "content.json"` to load a file in the mod folder. Keep only the arrays you need. A JSON pack requires no DLL.
 
-Add translations for other supported languages to `Names`. Missing translations fall back to English. `MarketGroup` accepts values from 0 to 5. `InitiallyResearched` controls whether the topic is available when a new game starts. Loading a save with custom topics requires the same set of stable topic IDs.
+This example adds a genre and a compatible topic.
+
+```json
+{
+  "Genres": [
+    { "Id": "trek", "Names": { "EN": "Trekking", "RU": "Поход" }, "Date": "1976-01", "BaseGenre": 4 }
+  ],
+  "Topics": [
+    { "Id": "glaciers", "Names": { "EN": "Glaciers", "RU": "Ледники" }, "FitsGenres": ["trek", 4], "InitiallyResearched": true }
+  ]
+}
+```
+
+### IDs and fields
+
+- Each entry needs a stable `Id` and `Names.EN`. IDs use lowercase ASCII letters, digits, dots, hyphens and underscores. Start with a letter or digit. IDs must be unique within each array in one pack.
+- Integer references point to stock genres (0–18), companies (0–99) or gameplay features (0–74). A string points to an `Id` in the same pack. Forward references work, so a platform can reference a company declared later in the file. References to other packs are unsupported.
+- All entries except topics require a `Date` in `YYYY-MM` format beginning with `1976-01`. Companies and platforms accept a later `EndDate`. Other dated entries accept localized `Descriptions` and `ResearchPoints` from 0 to 10,000,000.
+- Dated entries except companies accept `Price` and `DevCosts` from 0 to 500,000,000. Prices, costs and research points default to zero. `Icon` selects an existing PNG filename in the game's corresponding icon folder. Companies use a numeric `Logo`. The format does not import image files.
+- Use integers for numbers and `true` or `false` for flags. Unknown fields, duplicate IDs and unresolved references reject the entire pack. Check the Mods menu and `loader.log` for details.
+
+| Array | Additional required fields | Options |
+| --- | --- | --- |
+| `Topics` | — | `FitsGenres`, `MarketGroup` 0–5 and `InitiallyResearched`. Existing Orbital Botany packs still work. |
+| `Genres` | `BaseGenre` 0–18 | Inherits screenshots and compatibility with built-in topics and gameplay features. `Combinations` lists suitable subgenres. All target groups are enabled. |
+| `Platforms` | `Manufacturers.EN`, `Type` 0–4, `TechLevel` 1–9, `Units` 1–500,000,000 | `Company` sets ownership. Also accepts `Complexity` 0–2, `Internet`, `RequiresFeature`, `RequiresFeature2`. Types in order are computer, stationary console, handheld, smartphone and arcade. |
+| `Companies` | — | `Developer` and `Publisher` default to true. Also accepts `Genre`, `Logo` 1–196, `Market` 0–100, `Share` 1–100, `Speed` 0–10, `Country` 0–15 and `Value` 1–1,000,000,000. |
+| `EngineFeatures` | `Type` 0–3, `TechLevel` 1–9 | `Points`. Types in order are graphics, sound, AI and physics. |
+| `GameplayFeatures` | `Type` 0–6 | Adds gameplay, controls and multiplayer to the previous type list. Accepts `Points`, nonoverlapping `GoodGenres` and `BadGenres`, plus `Internet`, `NoArcade` and `NoMobile`. |
+| `Hardware` | `Type` 0–9 from Hardware.txt, `TechLevel` 1–9 | `RequiresFeature` and `RequiresFeature2` reference gameplay features. Enable at most one of `StationaryOnly` and `HandheldOnly`. |
+| `HardwareFeatures` | `Quality` 1–100 | `Internet` and the same console restrictions. |
+
+For genres, `Priorities` contains four weights from 0 to 100 for gameplay, graphics, sound and controls, totaling 100. `Focus` contains eight values from 0 to 10 totaling 40. `Alignment` contains three values from 0 to 10. `PlatformFit` contains five percentages in platform type order. For both technology arrays, `Points` contains four values from 0 to 1,000,000 for gameplay, graphics, sound and technology. All these arrays are optional.
+
+Genres, technologies and hardware accept `EN GE TU CH FR ES KO PB HU RU CT PL CZ AR IT JA UA TH`. Topics also accept `RO LA`. MGT2 reads company names in `EN GE TU CH FR JA UA TH`. Platforms and manufacturers additionally accept `HU PL`. The Russian interface displays English company and platform names. Keep new catalog text free of control characters, line breaks, square and angle brackets and `//`.
+
+### Saves and compatibility
+
+Restart the game and start a **new single-player game**. Pinecone passes extra records to the native readers in memory. Use stock game tables with the original ID sets. Switching between multiplayer and single-player after opening game setup may require a restart.
+
+MGT2 saves the catalogs in the slot. Existing worlds retain their original entries and order. Topic-only packs can still extend older worlds. Keep all required packs and IDs installed. Pinecone blocks loading if a required entry disappears and identifies the missing ID. To run the standalone tests in this repository, use `dotnet run --project tests/Content -c Release` with .NET SDK 10.

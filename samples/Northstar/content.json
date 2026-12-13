@@ -1,0 +1,64 @@
+{
+  "Genres": [
+    {
+      "Id": "expedition",
+      "Names": { "EN": "Expedition", "RU": "Экспедиция" },
+      "Descriptions": { "EN": "Plan routes and bring a crew home.", "RU": "Прокладывайте маршруты и верните команду домой." },
+      "Date": "1976-01", "BaseGenre": 4, "Combinations": [4, 7, 9],
+      "Price": 30000, "DevCosts": 3000, "Icon": "iconAdventure.png",
+      "Priorities": [40, 20, 10, 30], "Focus": [6, 5, 4, 7, 3, 4, 5, 6],
+      "Alignment": [6, 4, 5], "PlatformFit": [100, 90, 80, 60, 40]
+    }
+  ],
+  "Topics": [
+    {
+      "Id": "polar-night",
+      "Names": { "EN": "Polar Night", "RU": "Полярная ночь" },
+      "FitsGenres": ["expedition", 4], "InitiallyResearched": true
+    }
+  ],
+  "Companies": [
+    {
+      "Id": "northstar", "Names": { "EN": "Northstar Works" },
+      "Date": "1976-01", "Genre": "expedition", "Logo": 16,
+      "Developer": true, "Publisher": true, "Market": 45, "Value": 4800000
+    }
+  ],
+  "Platforms": [
+    {
+      "Id": "compass", "Names": { "EN": "Compass 8" },
+      "Manufacturers": { "EN": "Northstar Works" }, "Company": "northstar",
+      "Date": "1976-01", "EndDate": "1985-12", "Type": 1, "TechLevel": 1,
+      "Price": 9000, "DevCosts": 1500, "Units": 1800000, "Complexity": 1,
+      "RequiresFeature": "waypoints", "Icon": "ASB1.png"
+    }
+  ],
+  "GameplayFeatures": [
+    {
+      "Id": "waypoints", "Names": { "EN": "Waypoints", "RU": "Путевые точки" },
+      "Date": "1976-01", "Type": 4, "DevCosts": 2500,
+      "GoodGenres": ["expedition", 4], "BadGenres": [2], "Points": [5, 0, 0, 5]
+    }
+  ],
+  "EngineFeatures": [
+    {
+      "Id": "terrain", "Names": { "EN": "Tile Terrain", "RU": "Тайловый ландшафт" },
+      "Date": "1977-06", "Type": 0, "TechLevel": 1,
+      "ResearchPoints": 75, "Price": 15000, "DevCosts": 4000, "Points": [0, 25, 0, 5]
+    }
+  ],
+  "Hardware": [
+    {
+      "Id": "cpu", "Names": { "EN": "Northstar N8" },
+      "Date": "1978-02", "Type": 0, "TechLevel": 1,
+      "ResearchPoints": 100, "Price": 18000, "DevCosts": 430000
+    }
+  ],
+  "HardwareFeatures": [
+    {
+      "Id": "dial", "Names": { "EN": "Map Dial", "RU": "Регулятор масштаба карты" },
+      "Date": "1978-02", "Quality": 5, "ResearchPoints": 90,
+      "Price": 15000, "DevCosts": 10000, "StationaryOnly": true
+    }
+  ]
+}

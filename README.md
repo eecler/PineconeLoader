@@ -4,7 +4,7 @@
 
 # PineconeLoader
 
-A mod loader and in-game mod manager for **Mad Games Tycoon 2** on Steam. Manage C# mods and JSON topic packs, adjust settings, inspect dependencies and start in safe mode from the **Mods** menu. The installer includes the runtime dependencies.
+A mod loader and in-game mod manager for **Mad Games Tycoon 2** on Steam. Manage C# mods and JSON content packs, adjust settings, inspect dependencies and start in safe mode from the **Mods** menu. The installer includes the runtime dependencies.
 
 ## Downloads
 
@@ -25,11 +25,11 @@ The supported game version is `BUILD REL-2025.04.08A`, Steam build `20855306`. U
 3. Check the detected game folder, choose **Install**, then **Open Mods**. Copy the individual mod folders from the sample archive into this directory. Each folder should contain its own `manifest.json`.
 4. Start the game through Steam and select **Mods**. Choose a mod to see its description, dependencies, status, errors and settings. After enabling or disabling mods, choose **Restart** on macOS. On Windows and Linux, choose **Save & quit** and relaunch the game through Steam.
 
-Start a fresh game to try the samples. **Orbital Botany** adds a localized topic. **Development Quality** adjusts quality points for games developed by your company. It defaults to a multiplier of 1. **Weekly Milestones** counts weeks, posts notifications and adds a menu action.
+Start a fresh game to try the samples. **Northstar** in the Content API build adds a genre, topic, company, platform, technologies and hardware. **Orbital Botany** adds a localized topic. **Development Quality** adjusts quality points for games developed by your company. It defaults to a multiplier of 1. **Weekly Milestones** counts weeks, posts notifications and adds a menu action.
 
 ### Saves and troubleshooting
 
-Back up your saves first. A save that uses custom topics needs their original IDs. If a pack is missing, PineconeLoader blocks loading and identifies the missing topic. Restore the pack and restart the game. Removing the loader also removes this protection. Keep separate slots for unmodded games.
+Back up your saves first. Start a new single-player game for new catalog entries. Keep the original IDs of custom content in existing saves. If a pack is missing, PineconeLoader blocks loading and identifies the missing entry. Restore the pack and restart the game. Removing the loader also removes this protection. Keep separate slots for unmodded games.
 
 Turn on **Safe mode** and restart to diagnose problems. PineconeLoader also enters safe mode after an interrupted mod initialization. Choose **Logs** to open `PineconeLoader/loader.log`. Only install C# mods from trusted sources. They run with the same permissions as the game. The loader can catch callback exceptions, but a mod can still crash the game.
 
@@ -43,7 +43,7 @@ To uninstall, quit the game and Steam, open PineconeLoader and choose **Remove**
 
 - [Game architecture](docs/game-map.md) and [verification results](docs/verification.md)
 - [SDK, events and manifest reference](docs/mod-development.md)
-- [C# template](templates/CSharpMod), [C# examples](samples/CSharp) and [JSON content](samples/OrbitalBotany)
+- [C# template](templates/CSharpMod), [C# examples](samples/CSharp) and [Content API example](samples/Northstar/content.json)
 - [macOS installer](installer/README.md)
 
 Building all packages on macOS requires a local game installation, the .NET SDK, Xcode Command Line Tools, Go 1.23+ and MinGW-w64 windres. Start with a clean `dist` directory. For a custom Steam library, pass the path to the game app to `package.sh` and its Managed directory to `sdk.sh`.

@@ -6,11 +6,15 @@ mkdir -p dist
 output="$PWD/dist"
 stage=$(mktemp -d "$output/.sdk-XXXXXX")
 trap 'rm -rf "$stage"' EXIT
-mkdir -p "$stage/SDK/templates/CSharpMod" "$stage/SDK/docs" "$stage/Mods/OrbitalBotany"
+mkdir -p "$stage/SDK/templates/CSharpMod" "$stage/SDK/docs" "$stage/Mods"
 cp dist/PineconeLoader/core/Mgt2.Api.dll "$stage/SDK/"
 cp templates/CSharpMod/*.cs templates/CSharpMod/*.csproj templates/CSharpMod/manifest.json "$stage/SDK/templates/CSharpMod/"
 cp docs/mod-development.md docs/mod-development.ru.md "$stage/SDK/docs/"
-cp samples/OrbitalBotany/*.json "$stage/Mods/OrbitalBotany/"
+for sample in OrbitalBotany Northstar; do
+    mkdir "$stage/Mods/$sample" "$stage/SDK/templates/$sample"
+    cp samples/$sample/*.json "$stage/Mods/$sample/"
+    cp samples/$sample/*.json "$stage/SDK/templates/$sample/"
+done
 for sample in DevelopmentQuality WeeklyMilestones; do
     project=samples/CSharp/$sample
     dotnet build "$project" -c Release -warnaserror "-p:GameManaged=$managed"
