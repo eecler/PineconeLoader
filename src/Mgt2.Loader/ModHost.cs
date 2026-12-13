@@ -63,6 +63,11 @@ namespace Mgt2.Loader
             Log("Scene " + scene.name + ", data " + Application.persistentDataPath);
             if (attemptedHooks)
                 return;
+            bool windows = Application.platform == RuntimePlatform.WindowsPlayer;
+            // The Windows depot has its own managed build. Wait for the serialized
+            // version to become available before patching any of its methods.
+            if (windows && scene.name != "scene01")
+                return;
             attemptedHooks = true;
             Harmony? harmony = null;
             try
@@ -70,7 +75,14 @@ namespace Mgt2.Loader
                 using var stream = File.OpenRead(typeof(mainScript).Assembly.Location);
                 using var sha = SHA256.Create();
                 string fingerprint = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
-                if (fingerprint != AssemblySha256)
+                if (windows)
+                {
+                    var main = GameObject.FindWithTag("Main")?.GetComponent<mainScript>();
+                    if (Application.unityVersion != "2022.3.2f1" || main?.buildVersion != "BUILD REL-2025.04.08A")
+                        throw new NotSupportedException("Unsupported Windows game or Unity version.");
+                    Log("Experimental Windows/Proton adapter. Assembly-CSharp SHA-256 " + fingerprint);
+                }
+                else if (fingerprint != AssemblySha256)
                     throw new NotSupportedException("Unsupported Assembly-CSharp SHA-256 " + fingerprint + ".");
                 var testProfile = Environment.GetEnvironmentVariable("MGT2_TEST_PROFILE");
                 if (!string.IsNullOrWhiteSpace(testProfile) &&
@@ -262,9 +274,8 @@ namespace Mgt2.Loader
                     Application.Quit();
                     return;
                 }
-                Log("Restart requires the Steam wrapper. Conserving settings for the next launch.");
-                restarting = false;
-                throw new InvalidOperationException("Close the game and use Steam to relaunch.");
+                Log("Settings saved. Relaunch from Steam.");
+                Application.Quit();
             }
             catch { restarting = false; throw; }
         }
