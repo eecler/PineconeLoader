@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Mgt2.Api" HintPath="$(Mgt2SdkPath)" Private="false" />
+    <None Update="manifest.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="ValidateSdk" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(Mgt2SdkPath)')" Text="Pass -p:Mgt2SdkPath=/path/to/Mgt2.Api.dll." />
+  </Target>
+</Project>

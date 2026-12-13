@@ -1,0 +1,15 @@
+{
+  "Topics": [
+    {
+      "Id": "orbital-botany",
+      "Names": {
+        "EN": "Orbital Botany",
+        "GE": "Orbitale Botanik",
+        "RU": "Орбитальная ботаника"
+      },
+      "FitsGenres": [4, 7, 9, 11, 18],
+      "MarketGroup": 0,
+      "InitiallyResearched": true
+    }
+  ]
+}

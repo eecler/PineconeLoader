@@ -1,0 +1,9 @@
+{
+  "Id": "mgt2.samples.orbital-botany",
+  "Name": "Orbital Botany",
+  "Version": "1.0.0",
+  "Author": "MGT2 Mod Loader",
+  "Description": "Adds a playable space greenhouse topic through a JSON content pack.",
+  "GameVersions": ["BUILD REL-2025.04.08A"],
+  "Content": "topics.json"
+}

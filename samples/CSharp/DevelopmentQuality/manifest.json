@@ -1,0 +1,13 @@
+{
+  "Id": "mgt2.samples.development-quality",
+  "Name": "Development Quality",
+  "Version": "1.0.0",
+  "Author": "MGT2 Mod Loader",
+  "Description": "Scales employee quality points during feature development for your own games in single-player. Set the multiplier before entering a game.",
+  "Entry": "DevelopmentQuality.dll",
+  "Type": "Mgt2.Samples.DevelopmentQuality",
+  "GameVersions": ["BUILD REL-2025.04.08A"],
+  "Settings": [
+    { "Key": "multiplier", "Label": "Quality multiplier (0.25–3.0)", "Kind": "float", "Default": "1.0" }
+  ]
+}
