@@ -26,7 +26,17 @@ func TestReleaseSelection(t *testing.T) {
 			t.Fatal(tag, a, err)
 		}
 	}
-	for _, tag := range []string{"v0.0.42", currentRelease} {
+	if base, _, beta := strings.Cut(currentRelease, "-beta."); beta {
+		r := validRelease()
+		for i := range r.Assets {
+			r.Assets[i].URL = strings.Replace(r.Assets[i].URL, r.Tag, base, 1)
+		}
+		r.Tag = base
+		if tag, _, err := r.update("linux"); err != nil || tag != base {
+			t.Fatal("stable upgrade from beta", tag, err)
+		}
+	}
+	for _, tag := range []string{"v0.0.42", "v0.1.1", currentRelease} {
 		if result, _, err := (githubRelease{Tag: tag}).update("linux"); err != nil || result != "" {
 			t.Fatal(tag, err)
 		}

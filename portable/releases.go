@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	currentRelease = "v0.1.1"
+	currentRelease = "v0.2.0-beta.1"
 	releaseRepo    = "eecler/PineconeLoader"
 	releaseAPI     = "https://api.github.com/repos/" + releaseRepo + "/releases/latest"
 )
@@ -57,12 +57,16 @@ func (r githubRelease) update(platform string) (string, releaseAsset, error) {
 	if r.Draft || r.Prerelease {
 		return "", empty, nil
 	}
-	current, err := releaseVersion(currentRelease)
+	if r.Tag == currentRelease {
+		return "", empty, nil
+	}
+	base, _, beta := strings.Cut(currentRelease, "-beta.")
+	current, err := releaseVersion(base)
 	if err != nil {
 		return "", empty, err
 	}
 	latest, err := releaseVersion(r.Tag)
-	if err != nil || slices.Compare(latest, current) <= 0 {
+	if err != nil || slices.Compare(latest, current) < 0 || (!beta && slices.Equal(latest, current)) {
 		return "", empty, err
 	}
 	filename := map[string]string{"windows": "PineconeLoader-Windows.zip", "linux": "PineconeLoader-Linux.tar.gz"}[platform]
