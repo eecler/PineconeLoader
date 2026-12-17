@@ -267,6 +267,14 @@ internal static class ModsMenu
             Body(details, Translate("Author: ", "Автор: ") + (mod.Author ?? ""));
             Body(details, Translate("Version: ", "Версия: ") + (mod.Version ?? ""));
             Body(details, Translate("Status: ", "Состояние: ") + (mod.Status ?? ""));
+            if (mod.Manifest != null)
+                Body(details, mod.Manifest.Mode switch
+                {
+                    ModMode.Client => Translate("Multiplayer • Local only", "Сетевая игра • Только на этом компьютере"),
+                    ModMode.Synchronized => Translate("Multiplayer • Required for all players", "Сетевая игра • Нужен всем игрокам"),
+                    _ => Translate("Single-player only • Disable and restart before joining",
+                        "Только одиночная игра • Для сетевой отключите мод и перезапустите игру")
+                });
             if (!string.IsNullOrWhiteSpace(mod.Description))
                 Body(details, mod.Description);
             Body(details, Translate("Dependencies: ", "Зависимости: ") +
