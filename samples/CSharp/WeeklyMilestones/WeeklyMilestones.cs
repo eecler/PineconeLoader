@@ -20,7 +20,7 @@ public sealed class WeeklyMilestones : Mod
     {
         interval = Math.Clamp(int.Parse(context.GetSetting("interval"), CultureInfo.InvariantCulture), 1, 52);
         trackedWeeks = 0;
-        if (loadedFromSave && context.GetSaveData() is string state)
+        if ((loadedFromSave || game.IsMultiplayer) && context.GetSaveData() is string state)
         {
             if (long.TryParse(state, NumberStyles.None, CultureInfo.InvariantCulture, out long count))
                 trackedWeeks = count;
@@ -33,9 +33,22 @@ public sealed class WeeklyMilestones : Mod
 
     public override void OnWeekCompleted(GameDate date)
     {
+        if (context.Game.IsMultiplayer && !context.Game.IsHost) return;
         if (trackedWeeks == long.MaxValue)
             return;
         trackedWeeks++;
+        if (context.Game.IsHost) WriteCounter();
+        NotifyMilestone();
+    }
+
+    public override void OnSharedStateChanged(string? json)
+    {
+        if (long.TryParse(json, NumberStyles.None, CultureInfo.InvariantCulture, out trackedWeeks))
+            NotifyMilestone();
+    }
+
+    private void NotifyMilestone()
+    {
         if (trackedWeeks % interval != 0)
             return;
 
@@ -43,10 +56,15 @@ public sealed class WeeklyMilestones : Mod
             ? $"Веха студии: недель с начала отсчёта — {trackedWeeks}."
             : $"Studio milestone: {trackedWeeks} tracked weeks.";
         context.Game.Notify(news);
-        context.Log($"{news} Game date: {date}.");
+        context.Log($"{news} Game date: {context.Game.Date}.");
     }
 
     public override void OnSaving(int slot)
+    {
+        if (!context.Game.IsMultiplayer || context.Game.IsHost) WriteCounter();
+    }
+
+    private void WriteCounter()
         => context.SetSaveData(trackedWeeks.ToString(CultureInfo.InvariantCulture));
 
     public override void OnSaved(int slot)
@@ -57,6 +75,6 @@ public sealed class WeeklyMilestones : Mod
         if (context.Game.IsWorldReady)
             context.Log($"Tracked weeks in current studio: {trackedWeeks}.");
         else
-            context.Log("Weekly Milestones is ready. Start or load a single-player game to track weeks.");
+            context.Log("Weekly Milestones is ready. Start or load a game to track weeks.");
     }
 }

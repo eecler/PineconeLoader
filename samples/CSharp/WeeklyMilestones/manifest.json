@@ -1,9 +1,10 @@
 {
   "Id": "mgt2.samples.weekly-milestones",
   "Name": "Weekly Milestones",
-  "Version": "1.0.0",
+  "Version": "1.1.0",
   "Author": "PineconeLoader",
-  "Description": "Tracks studio weeks in each save and posts milestones in the game's news feed.",
+  "Description": "Tracks weeks on the host or in a solo game and posts milestones in the game's news feed.",
+  "Multiplayer": "Synchronized",
   "Entry": "WeeklyMilestones.dll",
   "Type": "Mgt2.Samples.WeeklyMilestones",
   "GameVersions": ["BUILD REL-2025.04.08A"],
