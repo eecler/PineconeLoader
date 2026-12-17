@@ -7,6 +7,8 @@
   <ItemGroup>
     <ProjectReference Include="../Mgt2.Api/Mgt2.Api.csproj" />
     <Reference Include="0Harmony" HintPath="$(HarmonyPath)" Private="true" />
+    <Reference Include="Mirror" HintPath="$(GameManaged)/Mirror.dll" Private="false" />
+    <Reference Include="com.rlabrecque.steamworks.net" HintPath="$(GameManaged)/com.rlabrecque.steamworks.net.dll" Private="false" />
     <Reference Include="Assembly-CSharp" HintPath="$(GameManaged)/Assembly-CSharp.dll" Private="false" />
     <Reference Include="Assembly-CSharp-firstpass" HintPath="$(GameManaged)/Assembly-CSharp-firstpass.dll" Private="false" />
     <Reference Include="Newtonsoft.Json" HintPath="$(GameManaged)/Newtonsoft.Json.dll" Private="false" />

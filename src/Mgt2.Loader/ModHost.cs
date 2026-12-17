@@ -94,6 +94,7 @@ namespace Mgt2.Loader
                 Game.Install(harmony);
                 content = new GameContent(harmony, message => Log("[content] " + message));
                 content.Install();
+                Multiplayer.Install(this, harmony);
                 Log("Runtime hooks installed.");
             }
             catch (Exception error)

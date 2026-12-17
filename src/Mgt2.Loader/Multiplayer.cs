@@ -1,0 +1,192 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using HarmonyLib;
+using Mirror;
+using Steamworks;
+using UnityEngine;
+
+namespace Mgt2.Loader;
+
+// Steam gives early feedback. Mirror is the admission point even for direct connections.
+internal static class Multiplayer
+{
+    internal static ModHost Host { get; private set; }
+    internal static string Profile { get; private set; } = "";
+    internal static mainScript Game => GameObject.FindWithTag("Main").GetComponent<mainScript>();
+
+    internal static void Install(ModHost host, Harmony harmony)
+    {
+        Host = host;
+        void Before(Type type, string name, string handler)
+        {
+            var method = AccessTools.DeclaredMethod(type, name, Type.EmptyTypes)
+                ?? throw new MissingMethodException(type.FullName, name);
+            harmony.Patch(method, prefix: new HarmonyMethod(typeof(Multiplayer), handler));
+        }
+        Before(typeof(Menu_Start), nameof(Menu_Start.BUTTON_Multiplayer), nameof(Prepare));
+        Before(typeof(Menu_Start), nameof(Menu_Start.BUTTON_MultiplayerJoin), nameof(Prepare));
+        Before(typeof(mpMain), nameof(mpMain.BUTTON_StartClient), nameof(Prepare));
+        Before(typeof(NetworkManager), nameof(NetworkManager.StartHost), nameof(Configure));
+        Before(typeof(NetworkManager), nameof(NetworkManager.StartClient), nameof(Configure));
+        harmony.Patch(AccessTools.DeclaredMethod(typeof(SteamLobby), "OnLobbyCreated"),
+            postfix: new HarmonyMethod(typeof(Multiplayer), nameof(Created)));
+        harmony.Patch(AccessTools.DeclaredMethod(typeof(SteamLobby), "OnLobbyEntered"),
+            prefix: new HarmonyMethod(typeof(Multiplayer), nameof(Entering)));
+        // This Mirror build includes unauthenticated connections in SendToAll.
+        harmony.Patch(AccessTools.DeclaredMethod(typeof(NetworkConnection), "Send",
+                new[] { typeof(ArraySegment<byte>), typeof(int) }),
+            prefix: new HarmonyMethod(typeof(Multiplayer), nameof(AllowSend)));
+    }
+
+    private static bool AllowSend(NetworkConnection __instance, ArraySegment<byte> __0)
+    {
+        if (Profile.Length == 0 || __instance.isAuthenticated || __instance is not NetworkConnectionToClient)
+            return true;
+        return __0.Count >= 2 && BitConverter.ToUInt16(__0.Array, __0.Offset) == NetworkMessageId<ProfileReply>.Id;
+    }
+
+    internal static void Error(string detail)
+    {
+        Host.Log("[multiplayer] " + detail);
+        var game = Game;
+        game.guiMain_.MessageBox((game.GetComponent<settingsScript>().language == 9
+            ? "PineconeLoader — проверьте моды, их версии и настройки.\n"
+            : "PineconeLoader — check mods, versions and settings.\n") + detail, closeMenu: false);
+    }
+
+    private static bool Prepare()
+    {
+        try
+        {
+            Profile = Host.SessionProfile(Game);
+            Host.Log("[multiplayer] Profile " + (Profile.Length == 0 ? "vanilla" : Profile));
+            return true;
+        }
+        catch (Exception e) { Error(e.Message); return false; }
+    }
+
+    private static bool Configure(NetworkManager __instance)
+    {
+        if (__instance is not networkNew) return true;
+        if (!Prepare()) return false;
+        if (Profile.Length == 0) return true;
+        if (__instance.authenticator && __instance.authenticator is not ModAuthenticator)
+        {
+            Error("A different network authenticator is active.");
+            return false;
+        }
+        if (!__instance.authenticator)
+            __instance.authenticator = __instance.gameObject.AddComponent<ModAuthenticator>();
+        return true;
+    }
+
+    private static void Created(LobbyCreated_t __0)
+    {
+        if (__0.m_eResult != EResult.k_EResultOK || Profile.Length == 0) return;
+        if (!SteamMatchmaking.SetLobbyData(new CSteamID(__0.m_ulSteamIDLobby), NetworkProfile.LobbyKey, Profile))
+            Error("Steam could not publish the mod profile.");
+    }
+
+    private static bool Entering(SteamLobby __instance, LobbyEnter_t __0)
+    {
+        if (NetworkServer.active || __instance.mpCalls_.isServer) return true;
+        var id = new CSteamID(__0.m_ulSteamIDLobby);
+        if (Prepare() && NetworkProfile.Matches(Profile, SteamMatchmaking.GetLobbyData(id, NetworkProfile.LobbyKey)))
+            return true;
+        SteamMatchmaking.LeaveLobby(id);
+        Game.guiMain_.uiObjects[461].GetComponent<mpLobbyList>().RefreshLobbyList();
+        Error("Steam lobby profile mismatch.");
+        return false;
+    }
+}
+
+internal struct ProfileRequest : NetworkMessage { public string Value; }
+internal struct ProfileReply : NetworkMessage { public string Value; }
+
+internal sealed class ModAuthenticator : NetworkAuthenticator
+{
+    private readonly HashSet<NetworkConnectionToClient> pending = new();
+    private NetworkConnection waiting;
+
+    public override void OnStartServer()
+    {
+        Writer<ProfileReply>.write = (w, m) => w.WriteString(m.Value);
+        Reader<ProfileRequest>.read = r => new ProfileRequest { Value = r.ReadString() };
+        NetworkServer.RegisterHandler<ProfileRequest>(Receive, requireAuthentication: false);
+    }
+
+    public override void OnStartClient()
+    {
+        Writer<ProfileRequest>.write = (w, m) => w.WriteString(m.Value);
+        Reader<ProfileReply>.read = r => new ProfileReply { Value = r.ReadString() };
+        NetworkClient.RegisterHandler<ProfileReply>(Reply, requireAuthentication: false);
+    }
+
+    public override void OnServerAuthenticate(NetworkConnectionToClient conn)
+    {
+        if (conn == NetworkServer.localConnection) ServerAccept(conn);
+        else if (pending.Add(conn)) StartCoroutine(Expire(conn));
+    }
+
+    private IEnumerator Expire(NetworkConnectionToClient conn)
+    {
+        yield return new WaitForSecondsRealtime(12);
+        if (pending.Remove(conn) && NetworkServer.connections.TryGetValue(conn.connectionId, out var live) && live == conn)
+            ServerReject(conn);
+    }
+
+    private void Receive(NetworkConnectionToClient conn, ProfileRequest request)
+    {
+        if (!pending.Remove(conn) || !Multiplayer.Game.mpLobbyOpen ||
+            !NetworkProfile.Matches(Multiplayer.Profile, request.Value))
+        {
+            Multiplayer.Host.Log("[multiplayer] Rejected incompatible or unexpected client.");
+            ServerReject(conn);
+            return;
+        }
+        // Reliable channel ordering puts acceptance before MGT2's ID and catalog messages.
+        conn.Send(new ProfileReply { Value = Multiplayer.Profile });
+        ServerAccept(conn);
+    }
+
+    public override void OnClientAuthenticate()
+    {
+        if (NetworkServer.activeHost) { ClientAccept(); return; }
+        waiting = NetworkClient.connection;
+        NetworkClient.Send(new ProfileRequest { Value = Multiplayer.Profile });
+        StartCoroutine(Timeout(waiting));
+    }
+
+    private IEnumerator Timeout(NetworkConnection conn)
+    {
+        yield return new WaitForSecondsRealtime(12);
+        if (waiting == conn && NetworkClient.connection == conn)
+        {
+            waiting = null;
+            ClientReject();
+            Multiplayer.Error("Mod check timed out.");
+        }
+    }
+
+    private void Reply(ProfileReply reply)
+    {
+        bool accepted = waiting != null && waiting == NetworkClient.connection &&
+            NetworkProfile.Matches(Multiplayer.Profile, reply.Value);
+        waiting = null;
+        if (accepted) ClientAccept();
+        else ClientReject();
+    }
+
+    public override void OnStopServer()
+    {
+        pending.Clear();
+        NetworkServer.UnregisterHandler<ProfileRequest>();
+    }
+
+    public override void OnStopClient()
+    {
+        waiting = null;
+        NetworkClient.UnregisterHandler<ProfileReply>();
+    }
+}
