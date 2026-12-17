@@ -25,13 +25,16 @@ namespace Mgt2.Loader
 
         public string Build => Current.buildVersion;
         public int LanguageIndex => Current.GetComponent<settingsScript>().language;
-        public bool IsWorldReady => worldReady && current is not null && current && !current.multiplayer;
+        public bool IsMultiplayer => current is not null && current && current.multiplayer;
+        public bool IsHost => IsMultiplayer && Mirror.NetworkServer.activeHost;
+        public bool IsWorldReady => worldReady && current is not null && current &&
+            (!IsMultiplayer || Mirror.NetworkClient.connection?.isAuthenticated == true);
         public GameDate Date => GameDateOf(World);
         public long Cash => World.money;
         public int PlayerCompanyId => World.myID;
 
         private mainScript Current => current ? current! : throw new InvalidOperationException("No active game scene.");
-        private mainScript World => IsWorldReady ? Current : throw new InvalidOperationException("No active single-player world.");
+        private mainScript World => IsWorldReady ? Current : throw new InvalidOperationException("No active world.");
 
         internal void Bind(mainScript game)
         {
@@ -136,8 +139,6 @@ namespace Mgt2.Loader
 
         private static void NewGame(mainScript __instance)
         {
-            if (__instance.multiplayer)
-                return;
             instance.Bind(__instance);
             instance.host.SaveData.Clear();
             instance.worldReady = false;
@@ -154,7 +155,8 @@ namespace Mgt2.Loader
         private void Ready(bool loaded)
         {
             worldReady = true;
-            host.Log("Single-player world ready, loadedFromSave=" + loaded + ".");
+            if (IsMultiplayer) host.RestoreSharedState();
+            host.Log($"World ready, multiplayer={IsMultiplayer}, host={IsHost}, loadedFromSave={loaded}.");
             host.Dispatch(nameof(Mod.OnWorldReady), mod => mod.OnWorldReady(this, loaded));
         }
 
@@ -223,7 +225,7 @@ namespace Mgt2.Loader
         private static void AfterLoad(savegameScript __instance, int i, bool __runOriginal)
         {
             var game = __instance.GetComponent<mainScript>();
-            if (!__runOriginal || !game || game.multiplayer)
+            if (!__runOriginal || !game)
                 return;
             string filename = game.GetSavegameTitle() + i + ".sav";
             try

@@ -55,6 +55,22 @@ internal static class Multiplayer
             : "PineconeLoader — check mods, versions and settings.\n") + detail, closeMenu: false);
     }
 
+    internal static void Abort(string id)
+    {
+        var manager = NetworkManager.singleton;
+        if (NetworkServer.activeHost) manager.StopHost();
+        else if (NetworkClient.active) manager.StopClient();
+        Error("Synchronized mod stopped: " + id);
+    }
+
+    internal static void Publish(string id, string json)
+    {
+        SharedState.Validate(json);
+        foreach (var peer in NetworkServer.connections.Values)
+            if (peer.isAuthenticated && peer != NetworkServer.localConnection)
+                peer.Send(new StateUpdate { Id = id, Json = json });
+    }
+
     private static bool Prepare()
     {
         try
@@ -101,6 +117,7 @@ internal static class Multiplayer
     }
 }
 
+internal struct StateUpdate : NetworkMessage { public string Id, Json; }
 internal struct ProfileRequest : NetworkMessage { public string Value; }
 internal struct ProfileReply : NetworkMessage { public string Value; }
 
@@ -111,6 +128,7 @@ internal sealed class ModAuthenticator : NetworkAuthenticator
 
     public override void OnStartServer()
     {
+        Writer<StateUpdate>.write = (w, m) => { w.WriteString(m.Id); w.WriteString(m.Json); };
         Writer<ProfileReply>.write = (w, m) => w.WriteString(m.Value);
         Reader<ProfileRequest>.read = r => new ProfileRequest { Value = r.ReadString() };
         NetworkServer.RegisterHandler<ProfileRequest>(Receive, requireAuthentication: false);
@@ -118,6 +136,9 @@ internal sealed class ModAuthenticator : NetworkAuthenticator
 
     public override void OnStartClient()
     {
+        Multiplayer.Host.RemoteState.Clear();
+        Reader<StateUpdate>.read = r => new StateUpdate { Id = r.ReadString(), Json = r.ReadString() };
+        NetworkClient.RegisterHandler<StateUpdate>(m => Multiplayer.Host.ReceiveSharedState(m.Id, m.Json));
         Writer<ProfileRequest>.write = (w, m) => w.WriteString(m.Value);
         Reader<ProfileReply>.read = r => new ProfileReply { Value = r.ReadString() };
         NetworkClient.RegisterHandler<ProfileReply>(Reply, requireAuthentication: false);
@@ -187,6 +208,8 @@ internal sealed class ModAuthenticator : NetworkAuthenticator
     public override void OnStopClient()
     {
         waiting = null;
+        Multiplayer.Host.RemoteState.Clear();
+        NetworkClient.UnregisterHandler<StateUpdate>();
         NetworkClient.UnregisterHandler<ProfileReply>();
     }
 }

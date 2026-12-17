@@ -13,6 +13,7 @@ namespace Mgt2.Loader
     {
         private readonly ModHost host;
         private readonly Harmony harmony;
+        private readonly bool shared;
         internal readonly Dictionary<string, (string Label, Action Invoke)> Actions =
             new Dictionary<string, (string, Action)>(StringComparer.Ordinal);
 
@@ -24,6 +25,7 @@ namespace Mgt2.Loader
         {
             this.host = host;
             Id = info.Id;
+            shared = info.Manifest!.Mode == ModMode.Synchronized;
             DirectoryPath = info.Folder;
             harmony = new Harmony("mgt2.loader.mod." + Id);
         }
@@ -35,6 +37,12 @@ namespace Mgt2.Loader
         {
             if (!Game.IsWorldReady)
                 throw new InvalidOperationException("Save data is available after OnWorldReady.");
+            if (shared && Game.IsMultiplayer)
+            {
+                if (!Game.IsHost) throw new InvalidOperationException("Only the host can publish shared mod state.");
+                if (GetSaveData() == json) return;
+                Multiplayer.Publish(Id, json);
+            }
             if (json == null)
             {
                 host.SaveData.Remove(Id);

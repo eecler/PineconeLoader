@@ -32,6 +32,30 @@ namespace Mgt2.Loader
         private bool restarting;
         private readonly bool recoveredStartup;
 
+        internal SharedState RemoteState { get; } = new();
+        private IEnumerable<ModInfo> SharedMods => active.Where(m =>
+            m.Instance != null && m.Manifest!.Mode == ModMode.Synchronized);
+
+        internal void RestoreSharedState()
+        {
+            foreach (var mod in SharedMods)
+            {
+                if (Game.IsHost) Multiplayer.Publish(mod.Id, mod.Context!.GetSaveData());
+                else RemoteState.Apply(mod.Id, SaveData);
+            }
+        }
+
+        internal void ReceiveSharedState(string id, string? json)
+        {
+            var mod = SharedMods.FirstOrDefault(m => m.Id == id)
+                ?? throw new InvalidDataException("Unknown shared mod ID.");
+            RemoteState.Receive(id, json);
+            if (!Game.IsWorldReady) return;
+            RemoteState.Apply(id, SaveData);
+            try { mod.Instance!.OnSharedStateChanged(json); }
+            catch (Exception error) { Failure(mod, "OnSharedStateChanged", error); }
+        }
+
         internal GameHooks Game { get; }
         internal Dictionary<string, string> SaveData { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
         public string LogPath { get; }
@@ -479,6 +503,8 @@ namespace Mgt2.Loader
             Block(mod, "Failed", stage + ": " + error.GetBaseException().Message);
             Log(error.ToString());
             Stop(mod);
+            if (Game.IsMultiplayer && mod.Manifest!.Mode == ModMode.Synchronized)
+                Multiplayer.Abort(mod.Id);
             foreach (var dependent in active.Where(item =>
                 item.Manifest!.Dependencies.Any(rule => rule.Id == mod.Id)).ToArray())
                 Failure(dependent, "Dependency", new InvalidOperationException(mod.Id + " stopped."));

@@ -11,6 +11,7 @@ namespace Mgt2.Api
         public virtual void OnWeekCompleted(GameDate date) { }
         public virtual void OnTransaction(Transaction transaction) { }
         public virtual void OnRelease(Release release) { }
+        public virtual void OnSharedStateChanged(string? json) { }
         public virtual void OnSaving(int slot) { }
         public virtual void OnSaved(int slot) { }
         public virtual void OnUnload() { }
@@ -33,6 +34,8 @@ namespace Mgt2.Api
     {
         string Build { get; }
         int LanguageIndex { get; }
+        bool IsMultiplayer { get; }
+        bool IsHost { get; }
         bool IsWorldReady { get; }
         GameDate Date { get; }
         long Cash { get; }
