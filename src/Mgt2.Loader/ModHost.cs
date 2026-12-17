@@ -257,6 +257,7 @@ namespace Mgt2.Loader
                 else values.Remove(key);
                 throw;
             }
+            if (mod.Manifest.Mode == ModMode.Synchronized) RestartRequired = true;
             RefreshOptions(mod);
         }
 
@@ -370,6 +371,34 @@ namespace Mgt2.Loader
             }
         }
 
+        internal string SessionProfile(mainScript game)
+        {
+            if (RestartRequired) throw new InvalidOperationException("Restart MGT2 after changing mods or settings.");
+            var packages = new List<string>();
+            foreach (var mod in active)
+            {
+                var manifest = mod.Manifest!;
+                if (manifest.Mode == ModMode.SinglePlayer)
+                    throw new InvalidOperationException("Single-player mod: " + mod.Id);
+                if (manifest.Mode == ModMode.Client) continue;
+                if (manifest.Dependencies.Any(d => unique[d.Id].Manifest!.Mode != ModMode.Synchronized))
+                    throw new InvalidOperationException("Non-synchronized dependency: " + mod.Id);
+                packages.Add(mod.Fingerprint);
+            }
+            return NetworkProfile.Create(typeof(ModHost).Assembly
+                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0],
+                game.buildVersion, content!.LayoutHash(), packages);
+        }
+
+        private string Fingerprint(ModInfo mod)
+        {
+            string Hash(string? name) => name == null ? "" : NetworkProfile.FileHash(ChildFile(mod.Folder, name));
+            var manifest = mod.Manifest!;
+            return NetworkProfile.Package(mod.Id, mod.Version, Hash("manifest.json"), Hash(manifest.Entry),
+                Hash(manifest.Content), manifest.Settings.Select(s =>
+                    new KeyValuePair<string, string>(s.Key, GetSetting(mod.Id, s.Key))));
+        }
+
         private void Load(ModInfo mod)
         {
             foreach (var rule in mod.Manifest!.Dependencies)
@@ -382,6 +411,8 @@ namespace Mgt2.Loader
             }
             try
             {
+                if (mod.Manifest.Mode == ModMode.Synchronized)
+                    mod.Fingerprint = Fingerprint(mod);
                 if (mod.Manifest.Content != null)
                     content!.Register(mod.Id, ChildFile(mod.Folder, mod.Manifest.Content));
                 if (mod.Manifest.Entry != null)
@@ -461,6 +492,7 @@ namespace Mgt2.Loader
             catch (Exception error) { Log("[" + mod.Id + "] Patch cleanup: " + error); }
             mod.Instance = null;
             mod.Context = null;
+            if (mod.Manifest!.Mode == ModMode.Synchronized) RestartRequired = true;
             RefreshOptions(mod);
         }
 

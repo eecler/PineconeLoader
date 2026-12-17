@@ -19,6 +19,8 @@ namespace Mgt2.Loader
         public string Version { get; set; } = "";
         public string Author { get; set; } = "";
         public string Description { get; set; } = "";
+        public string? Multiplayer { get; set; }
+        internal ModMode Mode => NetworkProfile.Mode(Multiplayer, Entry != null, Content != null);
         public string? Entry { get; set; }
         public string? Type { get; set; }
         public string? Content { get; set; }
@@ -44,6 +46,7 @@ namespace Mgt2.Loader
             if (manifest.Entry == null && manifest.Content == null ||
                 manifest.Entry != null && string.IsNullOrWhiteSpace(manifest.Type))
                 throw new InvalidDataException("Provide Entry and Type, or provide Content.");
+            _ = manifest.Mode;
             foreach (var rule in (manifest.Dependencies ?? throw new InvalidDataException("Null dependencies."))
                          .Concat(manifest.Incompatibilities ?? throw new InvalidDataException("Null incompatibilities.")))
             {
@@ -134,6 +137,7 @@ namespace Mgt2.Loader
     {
         internal ModManifest? Manifest { get; }
         internal string Folder { get; }
+        internal string Fingerprint { get; set; } = "";
         internal ModContext? Context { get; set; }
         internal Mgt2.Api.Mod? Instance { get; set; }
         public string Id { get; }

@@ -110,6 +110,13 @@ internal sealed class GameContent
             topics.Remove(key);
     }
 
+    internal string LayoutHash() => LayoutHash(catalogs.Snapshot(), topics.Keys);
+
+    private static string LayoutHash(ContentCatalog.Layout layout, IEnumerable<string> topicIds)
+        => NetworkProfile.Digest(layout.Ids.OrderBy(p => p.Key, StringComparer.Ordinal)
+            .Select(p => NetworkProfile.Digest(p.Value.Prepend(p.Key)))
+            .Append(NetworkProfile.Digest(topicIds)));
+
     internal void Install()
     {
         if (NameFields.Any(field => field?.FieldType != typeof(string[])))
