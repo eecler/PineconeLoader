@@ -2,21 +2,30 @@
 
 <img src="assets/PineconeLoader.png" alt="PineconeLoader" width="100">
 
-# PineconeLoader
+# PineconeLoader 0.2.0-beta.1
 
 Загрузчик модов для **Mad Games Tycoon 2** в Steam. Устанавливает раздел **Моды / Mods** в главном меню. Поддерживает моды на C#, пакеты контента JSON, настройки, зависимости, проверку версии игры и безопасный запуск. Для игроков всё необходимое включено в установщик.
+
+## Сетевая игра в бете
+
+1. Сделайте резервные копии сохранений на каждом компьютере. Для первой проверки создайте новую партию и отдельный слот.
+2. Установите одну и ту же бету и одинаковые копии синхронизируемых модов из одного архива. Сверьте настройки и перезапустите MGT2. В разделе **Моды** указан режим каждого пакета. Моды только для одиночной игры нужно отключить. Локальные моды могут различаться.
+3. Хост создаёт лобби обычным способом. При несовпадении профилей проверьте указанный мод, файлы и настройки. В журнале у всех игроков должно совпадать значение `[multiplayer] Profile`. Лоадер не скачивает моды.
+4. Для продолжения партии сохраните исходный набор модов и файлы сохранений каждого участника. Изменение версии лоадера, файлов или настроек может заблокировать загрузку сетевого слота.
+
+Два экземпляра MGT2 проверены на macOS с локальным транспортом Mirror. Подключение через два аккаунта Steam пока не проверено. [Результаты проверки](docs/verification.ru.md)
 
 ## Скачать
 
 | Платформа | Пакет | Что проверено |
 | --- | --- | --- |
-| macOS 14+, Apple Silicon и Intel | [PineconeLoader.app](https://github.com/eecler/PineconeLoader/releases/latest/download/PineconeLoader-macOS.zip) | Универсальная сборка. Игра проверена на Apple Silicon через Rosetta |
-| Linux x86-64, Steam Proton | [PineconeLoader-Linux](https://github.com/eecler/PineconeLoader/releases/latest/download/PineconeLoader-Linux.tar.gz) | Экспериментальная сборка. Нужна проверка в игре |
-| Windows x64 | [PineconeLoader.exe](https://github.com/eecler/PineconeLoader/releases/latest/download/PineconeLoader-Windows.zip) | Экспериментальная сборка. Нужна проверка в игре |
+| macOS 14+, Apple Silicon и Intel | [PineconeLoader.app](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.1/PineconeLoader-macOS.zip) | Универсальная сборка. Игра проверена на Apple Silicon через Rosetta |
+| Linux x86-64, Steam Proton | [PineconeLoader-Linux](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.1/PineconeLoader-Linux.tar.gz) | Экспериментальная сборка. Нужна проверка в игре |
+| Windows x64 | [PineconeLoader.exe](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.1/PineconeLoader-Windows.zip) | Экспериментальная сборка. Нужна проверка в игре |
 
-[Все релизы](https://github.com/eecler/PineconeLoader/releases) · [Моды для знакомства](https://github.com/eecler/PineconeLoader/releases/latest/download/PineconeLoader-Samples.zip) · [SDK и шаблон C#](https://github.com/eecler/PineconeLoader/releases/latest/download/PineconeLoader-SDK.zip)
+[Все релизы](https://github.com/eecler/PineconeLoader/releases) · [Моды для знакомства](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.1/PineconeLoader-Samples.zip) · [SDK и шаблон C#](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.1/PineconeLoader-SDK.zip)
 
-Совместимая сборка игры — `BUILD REL-2025.04.08A`, Steam build `20855306`. Моды рассчитаны на одиночную игру. Установщик macOS подписан локально, без нотаризации Apple. Windows-приложение без подписи издателя. Операционная система может предупредить о запуске.
+Совместимая сборка игры — `BUILD REL-2025.04.08A`, Steam build `20855306`. Установщик macOS подписан локально, без нотаризации Apple. Windows-приложение без подписи издателя. Операционная система может предупредить о запуске.
 
 ## Установка
 
@@ -29,7 +38,7 @@
 
 ### Сохранения и диагностика
 
-Перед игрой с модами сделайте копию сохранений. Новые записи каталогов появляются при создании одиночной партии. Сохранение требует исходных ID добавленного контента. Если пакета нет, PineconeLoader блокирует загрузку и сообщает недостающий ID. Восстановите пакет и перезапустите игру. Загрузка такого слота после полного удаления загрузчика не защищена. Храните отдельные слоты для игры без модов.
+Перед игрой с модами сделайте копию сохранений. Новые записи каталогов появляются при создании новой партии. Сохранение требует исходных ID добавленного контента. Если пакета нет, PineconeLoader блокирует загрузку и сообщает недостающий ID. Восстановите пакет и перезапустите игру. Загрузка такого слота после полного удаления загрузчика не защищена. Храните отдельные слоты для игры без модов.
 
 Включите **Без модов** и перезапустите игру для диагностики. Если загрузка модов оборвалась, при следующем старте включится безопасный режим. Кнопка **Журнал** открывает `PineconeLoader/loader.log`. C#-моды имеют права игрового процесса. Используйте только доверенные пакеты. Перехват исключений в обработчиках не защищает от всех сбоев стороннего кода.
 
