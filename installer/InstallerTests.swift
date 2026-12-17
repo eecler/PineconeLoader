@@ -21,13 +21,15 @@ struct InstallerTests {
 
     private static func validateReleases() throws {
         let digest = "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-        func check(_ tag: String, prerelease: Bool = false, hash: String = digest) throws -> Release? {
+        func check(_ tag: String, current: String = "0.9.0", prerelease: Bool = false, hash: String = digest) throws -> Release? {
             let data = try JSONSerialization.data(withJSONObject: [
                 "tag_name": tag, "draft": false, "prerelease": prerelease,
                 "assets": [["name": "PineconeLoader-macOS.zip", "digest": hash, "size": 3]]
             ] as [String: Any])
-            return try Release.available(in: data, current: "0.9.0")
+            return try Release.available(in: data, current: current)
         }
+        try expect(try check("v0.2.0", current: "0.2.0-beta.1") != nil, "Upgrade beta to stable")
+        try expect(try check("v0.1.1", current: "0.2.0-beta.1") == nil, "Skip older stable release")
         try expect(try check("v0.9.0") == nil, "Equal release skipped")
         try expect(try check("v0.8.90") == nil, "Older release skipped")
         try expect(try check("v1.0.0", prerelease: true) == nil, "Prerelease skipped")

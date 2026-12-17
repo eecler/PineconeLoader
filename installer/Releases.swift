@@ -38,7 +38,10 @@ struct Release {
         guard !metadata.draft, !metadata.prerelease else { return nil }
         let tag = metadata.tag_name
         let name = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
-        guard try version(current).lexicographicallyPrecedes(version(name)) else { return nil }
+        let base = current.components(separatedBy: "-beta.")[0]
+        let installed = try version(base)
+        let stable = try version(name)
+        guard installed.lexicographicallyPrecedes(stable) || (base != current && installed == stable) else { return nil }
         let candidates = metadata.assets.filter { $0.name == filename }
         guard candidates.count == 1, let asset = candidates.first,
               (1...limit).contains(asset.size), let digest = asset.digest,

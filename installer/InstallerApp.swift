@@ -19,7 +19,7 @@ struct InstallerApp: App {
 private struct InstallerView: View {
     private let steam = SteamInstallation(root: FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Application Support/Steam", isDirectory: true))
-    private let version = Bundle.main.infoDictionary!["CFBundleShortVersionString"] as! String
+    private let version = Bundle.main.infoDictionary!["PineconeVersion"] as! String
     @ViewState private var game: URL?
     @ViewState private var installed = false
     @ViewState private var hasModsFolder = false
