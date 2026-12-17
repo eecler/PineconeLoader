@@ -35,3 +35,21 @@ Check(!Matches(host, Create("2", "game", "ids", [first, Pack()])), "Loader");
 Check(!Matches(host, Create("1", "build", "ids", [first, Pack()])), "Build");
 Check(!Matches(host, null) && !Matches("", host) && Matches(Create("1", "game", "", []), null), "Vanilla");
 Console.WriteLine("Multiplayer profiles passed");
+
+var state = new SharedState();
+var slot = new Dictionary<string, string> { ["local"] = "0", ["shared"] = "1" };
+state.Receive("shared", "2");
+state.Receive("shared", "3");
+state.Apply("shared", slot);
+Check(slot["shared"] == "3" && slot["local"] == "0", "Remote state wins after scene load");
+state.Receive("shared", null);
+state.Apply("shared", slot);
+Check(!slot.ContainsKey("shared"), "Delete");
+state.Receive("shared", "4");
+state.Clear();
+state.Apply("shared", slot);
+Check(!slot.ContainsKey("shared"), "Reconnect");
+Reject(() => state.Receive("shared", "\"" + new string('я', 16384) + "\""));
+try { state.Receive("shared", "{"); throw new Exception("Invalid JSON accepted"); }
+catch (Newtonsoft.Json.JsonException) { }
+Console.WriteLine("Shared mod state passed");
