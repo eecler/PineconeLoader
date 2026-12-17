@@ -13,6 +13,7 @@ internal enum ModMode { SinglePlayer, Client, Synchronized }
 internal static class NetworkProfile
 {
     internal const string LobbyKey = "pinecone.mp.v1";
+    internal const string SummaryKey = "pinecone.mods.v1";
     internal const string SaveKey = "pinecone.multiplayer.v1";
 
     internal static ModMode Mode(string? value, bool code, bool content)
@@ -55,6 +56,23 @@ internal static class NetworkProfile
 
     internal static string Create(string loader, string build, string layout, IReadOnlyList<string> packages)
         => packages.Count == 0 ? "" : Digest(new[] { LobbyKey, loader, build, layout }.Concat(packages));
+
+    // A best-effort diagnostic only. Admission always checks the full profile.
+    internal static string Summary(IEnumerable<string> packages)
+    {
+        var summary = string.Join(",", packages);
+        return summary.Length <= 2000 ? summary : "";
+    }
+
+    internal static string? Difference(string local, string? remote)
+    {
+        if (string.IsNullOrEmpty(remote) || remote!.Length > 2000 ||
+            remote.Any(c => !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || "._-@,".Contains(c))))
+            return null;
+        var here = local.Split(',');
+        var there = remote.Split(',');
+        return there.Except(here).Concat(here.Except(there)).FirstOrDefault();
+    }
 
     internal static bool Matches(string local, string? remote) =>
         string.Equals(local, remote ?? "", StringComparison.Ordinal);

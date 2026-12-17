@@ -53,3 +53,8 @@ Reject(() => state.Receive("shared", "\"" + new string('я', 16384) + "\""));
 try { state.Receive("shared", "{"); throw new Exception("Invalid JSON accepted"); }
 catch (Newtonsoft.Json.JsonException) { }
 Console.WriteLine("Shared mod state passed");
+Check(Difference("pack@1.0", "pack@1.0,extra@2.0") == "extra@2.0", "Missing mod");
+Check(Difference("pack@1.0", "pack@2.0") == "pack@2.0", "Host version");
+Check(Difference("pack@1.0", "<color>") == null, "Reject lobby markup");
+Check(Summary([new string('a', 2001)]) == "", "Bound lobby metadata");
+Console.WriteLine("Lobby diagnostics passed");

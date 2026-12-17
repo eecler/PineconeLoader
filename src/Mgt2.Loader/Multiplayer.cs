@@ -102,7 +102,10 @@ internal static class Multiplayer
     private static void Created(LobbyCreated_t __0)
     {
         if (__0.m_eResult != EResult.k_EResultOK || Profile.Length == 0) return;
-        if (!SteamMatchmaking.SetLobbyData(new CSteamID(__0.m_ulSteamIDLobby), NetworkProfile.LobbyKey, Profile))
+        var id = new CSteamID(__0.m_ulSteamIDLobby);
+        if (Host.PackageSummary.Length != 0)
+            SteamMatchmaking.SetLobbyData(id, NetworkProfile.SummaryKey, Host.PackageSummary);
+        if (!SteamMatchmaking.SetLobbyData(id, NetworkProfile.LobbyKey, Profile))
             Error("Steam could not publish the mod profile.");
     }
 
@@ -110,11 +113,17 @@ internal static class Multiplayer
     {
         if (NetworkServer.active || __instance.mpCalls_.isServer) return true;
         var id = new CSteamID(__0.m_ulSteamIDLobby);
-        if (Prepare() && NetworkProfile.Matches(Profile, SteamMatchmaking.GetLobbyData(id, NetworkProfile.LobbyKey)))
+        var prepared = Prepare();
+        if (prepared && NetworkProfile.Matches(Profile, SteamMatchmaking.GetLobbyData(id, NetworkProfile.LobbyKey)))
             return true;
+        var difference = NetworkProfile.Difference(Host.PackageSummary,
+            SteamMatchmaking.GetLobbyData(id, NetworkProfile.SummaryKey));
         SteamMatchmaking.LeaveLobby(id);
         Game.guiMain_.uiObjects[461].GetComponent<mpLobbyList>().RefreshLobbyList();
-        Error("Steam lobby profile mismatch.");
+        if (prepared)
+            Error(string.IsNullOrEmpty(difference)
+                ? (Host.Game.LanguageIndex == 9 ? "Профили лобби и клиента не совпадают." : "Steam lobby profile mismatch.")
+                : difference.Substring(0, Math.Min(130, difference.Length)));
         return false;
     }
 }

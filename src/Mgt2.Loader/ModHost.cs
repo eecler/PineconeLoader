@@ -398,6 +398,10 @@ namespace Mgt2.Loader
             }
         }
 
+        internal string PackageSummary => NetworkProfile.Summary(active
+            .Where(mod => mod.Manifest!.Mode == ModMode.Synchronized)
+            .Select(mod => mod.Id + "@" + Version.Parse(mod.Version)));
+
         internal string SessionProfile(mainScript game)
         {
             if (RestartRequired) throw new InvalidOperationException("Restart MGT2 after changing mods or settings.");
