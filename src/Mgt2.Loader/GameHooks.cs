@@ -20,6 +20,7 @@ namespace Mgt2.Loader
         private readonly ModHost host;
         private mainScript? current;
         private bool worldReady;
+        private bool networkWorld;
 
         internal GameHooks(ModHost host) => this.host = host;
 
@@ -28,7 +29,7 @@ namespace Mgt2.Loader
         public bool IsMultiplayer => current is not null && current && current.multiplayer;
         public bool IsHost => IsMultiplayer && Mirror.NetworkServer.activeHost;
         public bool IsWorldReady => worldReady && current is not null && current &&
-            (!IsMultiplayer || Mirror.NetworkClient.connection?.isAuthenticated == true);
+            networkWorld == IsMultiplayer && (!networkWorld || Mirror.NetworkClient.connection?.isAuthenticated == true);
         public GameDate Date => GameDateOf(World);
         public long Cash => World.money;
         public int PlayerCompanyId => World.myID;
@@ -156,6 +157,7 @@ namespace Mgt2.Loader
 
         private void Ready(bool loaded)
         {
+            networkWorld = IsMultiplayer;
             worldReady = true;
             if (IsMultiplayer) host.RestoreSharedState(loaded);
             host.Log($"World ready, multiplayer={IsMultiplayer}, host={IsHost}, loadedFromSave={loaded}.");

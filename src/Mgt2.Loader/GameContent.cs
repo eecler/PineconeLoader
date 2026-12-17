@@ -351,6 +351,9 @@ internal sealed class GameContent
         }
         catch (Exception e)
         {
+            // A client missing its corresponding ES3 slot cannot acknowledge a host load.
+            if (network && !Mirror.NetworkServer.active && Mirror.NetworkClient.active)
+                Mirror.NetworkManager.singleton.StopClient();
             log("Blocked load of save slot " + slot + ": " + e);
             var canvas = GameObject.Find("CanvasInGameMenu");
             var gui = canvas ? canvas.GetComponent<GUI_Main>() : null;
