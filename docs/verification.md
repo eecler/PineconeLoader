@@ -41,3 +41,17 @@ An isolated macOS profile ran Northstar and Orbital Botany on MGT2 `BUILD REL-20
 - A 0.1.0 test slot with Orbital Botany retained 19 genres, 304 topics and 172 components with Northstar enabled. Orbital Botany remained at index 303.
 
 Run `dotnet run --project tests/Content -c Release` to check parsing, references, pack rollback, saved ID order and modified game table conflicts without starting MGT2. The in-game checks did not cover a full campaign, Windows, Proton or multiplayer.
+
+## 0.2.0-beta.1 multiplayer
+
+Two Unity processes running MGT2 `BUILD REL-2025.04.08A` on macOS used separate temporary profiles. A test Mirror transport passed packets through local files. Mirror serialization, mod admission, player assignment, world setup and ES3 ran inside the game. The test mod stays out of the release archives.
+
+| Check | Result |
+| --- | --- |
+| Host and client | Players received IDs 100000 and 100001. A one-byte manifest change caused rejection before player assignment. |
+| Catalogs | Both sides had 305 topics, 20 genres, Polar Night, Expedition, Waypoints, Tile Terrain, Northstar N8, Map Dial, Northstar Works and Compass 8 before and after reload. Both the topic and gameplay feature referenced the new genre. |
+| State | A client write to shared state threw an exception. The client received 42 from the host. Both processes saved to their own slots and recovered 42 and a one-week counter on reload. |
+
+Run `dotnet run --project tests/Multiplayer -c Release` and `dotnet run --project tests/Content -c Release` for standalone checks. After building the loader and samples on macOS, run `python3 tests/Loopback/run.py`.
+
+Steam discovery and lobby entry, FizzySteamworks transport, separate computers, Windows, Proton, reconnects and long campaigns remain unverified. Keep backups of each player's own multiplayer saves.
