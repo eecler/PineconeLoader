@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	currentRelease = "v0.2.0-beta.1"
+	currentRelease = "v0.2.0-beta.2"
 	releaseRepo    = "eecler/PineconeLoader"
 	releaseAPI     = "https://api.github.com/repos/" + releaseRepo + "/releases/latest"
 )

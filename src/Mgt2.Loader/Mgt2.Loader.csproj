@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <LangVersion>latest</LangVersion>
-    <Version>0.2.0-beta.1</Version>
+    <Version>0.2.0-beta.2</Version>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Mgt2.Api/Mgt2.Api.csproj" />

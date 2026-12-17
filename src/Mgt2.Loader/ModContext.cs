@@ -9,7 +9,7 @@ using Newtonsoft.Json.Linq;
 
 namespace Mgt2.Loader
 {
-    internal sealed class ModContext : IModContext
+    internal sealed class ModContext : IModContext, ICommandContext
     {
         private readonly ModHost host;
         private readonly Harmony harmony;
@@ -52,6 +52,32 @@ namespace Mgt2.Loader
                 throw new ArgumentException("Mod save data exceeds 256 KB.", nameof(json));
             JToken.Parse(json);
             host.SaveData[Id] = json;
+        }
+
+        // Local ES3 cursor stays paired with this computer's vanilla cash.
+        public long AppliedBalance
+        {
+            get => host.SaveData.TryGetValue("@cash/" + Id, out var s) ? long.Parse(s, System.Globalization.CultureInfo.InvariantCulture) : 0;
+            set => host.SaveData["@cash/" + Id] = value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        public string? LocalCheckpoint
+        {
+            get => host.SaveData.TryGetValue("@local/" + Id, out var s) ? s : null;
+            set
+            {
+                if (!Game.IsWorldReady) throw new InvalidOperationException("No active world.");
+                if (value == null) host.SaveData.Remove("@local/" + Id);
+                else if (value.Length <= 256000) host.SaveData["@local/" + Id] = value;
+                else throw new ArgumentException("Local checkpoint exceeds 256 KB.");
+            }
+        }
+
+        public void Request(string command)
+        {
+            if (!shared || !Game.IsWorldReady || string.IsNullOrEmpty(command) || command.Length > 160) return;
+            if (!Game.IsMultiplayer || Game.IsHost) host.Command(Id, Game.PlayerCompanyId, command);
+            else Mirror.NetworkClient.Send(new ModRequest { Id = Id, Command = command });
         }
 
         public void Log(string message) => host.Log("[" + Id + "] " + message);

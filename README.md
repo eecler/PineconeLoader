@@ -2,7 +2,9 @@
 
 <img src="assets/PineconeLoader.png" alt="PineconeLoader" width="100">
 
-# PineconeLoader 0.2.0-beta.1
+# PineconeLoader 0.2.0-beta.2
+
+Beta.2 adds client commands and local slot data. Gameplay results below refer to beta.1. Use the same version on every computer.
 
 A mod loader and in-game mod manager for **Mad Games Tycoon 2** on Steam. Manage C# mods and JSON content packs, adjust settings, inspect dependencies and start in safe mode from the **Mods** menu. The installer includes the runtime dependencies.
 
@@ -19,11 +21,11 @@ Tested with two MGT2 instances on macOS over a local Mirror transport. Joining t
 
 | Platform | Installer | Status |
 | --- | --- | --- |
-| macOS 14+, Apple Silicon and Intel | [PineconeLoader.app](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.1/PineconeLoader-macOS.zip) | Universal build. Tested in-game on Apple Silicon with Rosetta |
-| Linux x86-64, Steam Proton | [PineconeLoader-Linux](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.1/PineconeLoader-Linux.tar.gz) | Experimental. In-game testing pending |
-| Windows x64 | [PineconeLoader.exe](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.1/PineconeLoader-Windows.zip) | Experimental. In-game testing pending |
+| macOS 14+, Apple Silicon and Intel | [PineconeLoader.app](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.2/PineconeLoader-macOS.zip) | Universal build. Tested in-game on Apple Silicon with Rosetta |
+| Linux x86-64, Steam Proton | [PineconeLoader-Linux](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.2/PineconeLoader-Linux.tar.gz) | Experimental. In-game testing pending |
+| Windows x64 | [PineconeLoader.exe](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.2/PineconeLoader-Windows.zip) | Experimental. In-game testing pending |
 
-[All releases](https://github.com/eecler/PineconeLoader/releases) · [Sample mods](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.1/PineconeLoader-Samples.zip) · [SDK and C# template](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.1/PineconeLoader-SDK.zip)
+[All releases](https://github.com/eecler/PineconeLoader/releases) · [Sample mods](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.2/PineconeLoader-Samples.zip) · [SDK and C# template](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.2/PineconeLoader-SDK.zip)
 
 The supported game version is `BUILD REL-2025.04.08A`, Steam build `20855306`. The macOS app has an ad hoc signature and has not been notarized by Apple. The Windows app is unsigned. Your operating system may show a warning on first launch.
 

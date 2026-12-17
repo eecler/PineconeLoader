@@ -4,8 +4,16 @@ using System.Reflection;
 
 namespace Mgt2.Api
 {
+    public interface ICommandContext
+    {
+        void Request(string command);
+        long AppliedBalance { get; set; }
+        string? LocalCheckpoint { get; set; }
+    }
+
     public abstract class Mod
     {
+        public virtual void OnCommand(int company, string command) { }
         public abstract void OnLoad(IModContext context);
         public virtual void OnWorldReady(IGameApi game, bool loadedFromSave) { }
         public virtual void OnWeekCompleted(GameDate date) { }

@@ -2,7 +2,9 @@
 
 <img src="assets/PineconeLoader.png" alt="PineconeLoader" width="100">
 
-# PineconeLoader 0.2.0-beta.1
+# PineconeLoader 0.2.0-beta.2
+
+В beta.2 добавлены команды клиента и локальные данные слота. Результаты игровых проверок ниже относятся к beta.1. Для сетевой игры используйте одинаковую версию на всех компьютерах.
 
 Загрузчик модов для **Mad Games Tycoon 2** в Steam. Устанавливает раздел **Моды / Mods** в главном меню. Поддерживает моды на C#, пакеты контента JSON, настройки, зависимости, проверку версии игры и безопасный запуск. Для игроков всё необходимое включено в установщик.
 
@@ -19,11 +21,11 @@
 
 | Платформа | Пакет | Что проверено |
 | --- | --- | --- |
-| macOS 14+, Apple Silicon и Intel | [PineconeLoader.app](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.1/PineconeLoader-macOS.zip) | Универсальная сборка. Игра проверена на Apple Silicon через Rosetta |
-| Linux x86-64, Steam Proton | [PineconeLoader-Linux](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.1/PineconeLoader-Linux.tar.gz) | Экспериментальная сборка. Нужна проверка в игре |
-| Windows x64 | [PineconeLoader.exe](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.1/PineconeLoader-Windows.zip) | Экспериментальная сборка. Нужна проверка в игре |
+| macOS 14+, Apple Silicon и Intel | [PineconeLoader.app](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.2/PineconeLoader-macOS.zip) | Универсальная сборка. Игра проверена на Apple Silicon через Rosetta |
+| Linux x86-64, Steam Proton | [PineconeLoader-Linux](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.2/PineconeLoader-Linux.tar.gz) | Экспериментальная сборка. Нужна проверка в игре |
+| Windows x64 | [PineconeLoader.exe](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.2/PineconeLoader-Windows.zip) | Экспериментальная сборка. Нужна проверка в игре |
 
-[Все релизы](https://github.com/eecler/PineconeLoader/releases) · [Моды для знакомства](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.1/PineconeLoader-Samples.zip) · [SDK и шаблон C#](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.1/PineconeLoader-SDK.zip)
+[Все релизы](https://github.com/eecler/PineconeLoader/releases) · [Моды для знакомства](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.2/PineconeLoader-Samples.zip) · [SDK и шаблон C#](https://github.com/eecler/PineconeLoader/releases/download/v0.2.0-beta.2/PineconeLoader-SDK.zip)
 
 Совместимая сборка игры — `BUILD REL-2025.04.08A`, Steam build `20855306`. Установщик macOS подписан локально, без нотаризации Apple. Windows-приложение без подписи издателя. Операционная система может предупредить о запуске.
 

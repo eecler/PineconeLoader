@@ -24,6 +24,8 @@ internal static class Multiplayer
                 ?? throw new MissingMethodException(type.FullName, name);
             harmony.Patch(method, prefix: new HarmonyMethod(typeof(Multiplayer), handler));
         }
+        harmony.Patch(AccessTools.Method(typeof(mpCalls), nameof(mpCalls.AddPlayerNew)),
+            postfix: new HarmonyMethod(typeof(Multiplayer), nameof(BindPlayer)));
         Before(typeof(Menu_Start), nameof(Menu_Start.BUTTON_Multiplayer), nameof(Prepare));
         Before(typeof(Menu_Start), nameof(Menu_Start.BUTTON_MultiplayerJoin), nameof(Prepare));
         Before(typeof(mpMain), nameof(mpMain.BUTTON_StartClient), nameof(Prepare));
@@ -37,6 +39,14 @@ internal static class Multiplayer
         harmony.Patch(AccessTools.DeclaredMethod(typeof(NetworkConnection), "Send",
                 new[] { typeof(ArraySegment<byte>), typeof(int) }),
             prefix: new HarmonyMethod(typeof(Multiplayer), nameof(AllowSend)));
+    }
+
+    // Capture the server-assigned slot before gameplay messages update player_mp.
+    internal static readonly Dictionary<int, (NetworkConnectionToClient Peer, int Company)> Slots = new();
+    private static void BindPlayer(int __0, int __result)
+    {
+        if (__result >= 0 && NetworkServer.connections.TryGetValue(__0, out var peer))
+            Slots[__0] = (peer, __result);
     }
 
     private static bool AllowSend(NetworkConnection __instance, ArraySegment<byte> __0)
@@ -128,6 +138,7 @@ internal static class Multiplayer
     }
 }
 
+internal struct ModRequest : NetworkMessage { public string Id, Command; }
 internal struct StateUpdate : NetworkMessage { public string Id, Json; public bool Loading; }
 internal struct ProfileRequest : NetworkMessage { public string Value; }
 internal struct ProfileReply : NetworkMessage { public string Value; }
@@ -136,9 +147,29 @@ internal sealed class ModAuthenticator : NetworkAuthenticator
 {
     private readonly HashSet<NetworkConnectionToClient> pending = new();
     private NetworkConnection waiting;
+    private readonly Dictionary<int,(float Start,int Count)> requests = new();
+
+    private bool Admit(int peer)
+    {
+        float now = Time.realtimeSinceStartup;
+        if (!requests.TryGetValue(peer,out var window) || now-window.Start >= 1f)
+            window = (now,0);
+        if (window.Count >= 12) return false;
+        requests[peer] = (window.Start,window.Count+1);
+        return true;
+    }
 
     public override void OnStartServer()
     {
+        Multiplayer.Slots.Clear();
+        Reader<ModRequest>.read = r => new ModRequest { Id = r.ReadString(), Command = r.ReadString() };
+        NetworkServer.RegisterHandler<ModRequest>((peer, m) =>
+        {
+            if (!peer.isAuthenticated || string.IsNullOrEmpty(m.Command) || m.Command.Length > 160 ||
+                !Multiplayer.Slots.TryGetValue(peer.connectionId, out var slot) || slot.Peer != peer || !Admit(peer.connectionId) ||
+                Multiplayer.Game.mpLobbyOpen || Multiplayer.Game.mpCalls_.FindPlayer(slot.Company) == null) return;
+            Multiplayer.Host.Command(m.Id, slot.Company, m.Command);
+        });
         Writer<StateUpdate>.write = (w, m) => { w.WriteString(m.Id); w.WriteString(m.Json); w.WriteBool(m.Loading); };
         Writer<ProfileReply>.write = (w, m) => w.WriteString(m.Value);
         Reader<ProfileRequest>.read = r => new ProfileRequest { Value = r.ReadString() };
@@ -148,6 +179,7 @@ internal sealed class ModAuthenticator : NetworkAuthenticator
     public override void OnStartClient()
     {
         Multiplayer.Host.RemoteState.Clear();
+        Writer<ModRequest>.write = (w, m) => { w.WriteString(m.Id); w.WriteString(m.Command); };
         Reader<StateUpdate>.read = r => new StateUpdate { Id = r.ReadString(), Json = r.ReadString(), Loading = r.ReadBool() };
         NetworkClient.RegisterHandler<StateUpdate>(m => Multiplayer.Host.ReceiveSharedState(m.Id, m.Json, m.Loading));
         Writer<ProfileRequest>.write = (w, m) => w.WriteString(m.Value);
@@ -213,6 +245,9 @@ internal sealed class ModAuthenticator : NetworkAuthenticator
     public override void OnStopServer()
     {
         pending.Clear();
+        requests.Clear();
+        Multiplayer.Slots.Clear();
+        NetworkServer.UnregisterHandler<ModRequest>();
         NetworkServer.UnregisterHandler<ProfileRequest>();
     }
 

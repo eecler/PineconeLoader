@@ -36,6 +36,15 @@ namespace Mgt2.Loader
         private IEnumerable<ModInfo> SharedMods => active.Where(m =>
             m.Instance != null && m.Manifest!.Mode == ModMode.Synchronized);
 
+        internal void Command(string id, int company, string command)
+        {
+            if (!Game.IsWorldReady || (Game.IsMultiplayer && !Game.IsHost)) return;
+            var mod = SharedMods.FirstOrDefault(m => m.Id == id);
+            if (mod == null) return;
+            try { mod.Instance!.OnCommand(company, command); }
+            catch (Exception error) { Failure(mod, "OnCommand", error); }
+        }
+
         internal void RestoreSharedState(bool loading)
         {
             foreach (var mod in SharedMods)

@@ -8,7 +8,7 @@ Mods and the SDK target `netstandard2.1`. PineconeLoader supports `BUILD REL-202
 
 If you downloaded the SDK archive, open the `SDK` directory and run `dotnet build templates/CSharpMod -c Release -p:Mgt2SdkPath="$PWD/Mgt2.Api.dll"` in Bash or PowerShell.
 
-If you cloned the repository, build the SDK and [CSharpMod template](https://github.com/eecler/PineconeLoader/tree/v0.2.0-beta.1/templates/CSharpMod) from the repository root.
+If you cloned the repository, build the SDK and [CSharpMod template](https://github.com/eecler/PineconeLoader/tree/v0.2.0-beta.2/templates/CSharpMod) from the repository root.
 
 ```sh
 dotnet build src/Mgt2.Api -c Release
@@ -44,7 +44,9 @@ Package your DLL, manifest, and any files your mod needs. PineconeLoader supplie
 
 Both `Entry` and `Content` must resolve to files inside the mod directory. Changing `Id` changes the keys for settings and save data, as well as the fully qualified IDs of your content entries.
 
-## Multiplayer in 0.2.0-beta.1
+## Multiplayer in 0.2.0-beta.2
+
+Synchronized mods can call ((ICommandContext)context).Request(command) after world load. The host receives OnCommand(company, command) with the connection’s company ID. Validate permissions, arguments and duplicates. Excess requests are dropped beyond 160 characters or 12 requests per second per remote connection across mods. AppliedBalance and LocalCheckpoint (up to 256,000 characters) persist locally per slot. Publish shared state via SetSaveData.
 
 * `SinglePlayer` is the default for any package with `Entry`. Players must disable it and restart before hosting or joining.
 * `Client` is for local UI or notifications. It cannot ship content. State stays local. Authors must keep simulation changes out of these mods.
@@ -54,7 +56,7 @@ Before assigning a player ID, the loader compares loader version, game build, lo
 
 Events run locally. Advance shared counters only when `!game.IsMultiplayer || game.IsHost`. In multiplayer only the host can call `SetSaveData(json)` for a synchronized mod. Each change is sent to clients. The limit is 32 KiB of UTF-8 per mod. Pass `null` to remove the entry. Never send secrets. Clients read initial data with `GetSaveData()` in `OnWorldReady` and receive later changes through `OnSharedStateChanged(string? json)`. Each peer keeps its own ES3 files. Host state takes precedence on reload.
 
-See [Weekly Milestones](https://github.com/eecler/PineconeLoader/tree/v0.2.0-beta.1/samples/CSharp/WeeklyMilestones). Arbitrary C# fields and Harmony side effects require coordination by the mod author. A synchronized callback failure stops the local network session.
+See [Weekly Milestones](https://github.com/eecler/PineconeLoader/tree/v0.2.0-beta.2/samples/CSharp/WeeklyMilestones). Arbitrary C# fields and Harmony side effects require coordination by the mod author. A synchronized callback failure stops the local network session.
 
 ## Events and game data
 
@@ -94,9 +96,9 @@ dotnet build samples/CSharp/DevelopmentQuality -c Release -p:GameManaged="$manag
 
 | Example | What to check in a separate test game |
 | --- | --- |
-| [Weekly Milestones](https://github.com/eecler/PineconeLoader/tree/v0.2.0-beta.1/samples/CSharp/WeeklyMilestones) | Enable the mod, set the interval to `1`, and click **Write milestone status to log**. Start a single-player game, wait one week, and check the notification and log. Save to a test slot, then reload it. Compare `trackedWeeks` in the save and load log entries and wait for the next milestone. |
-| [Development Quality](https://github.com/eecler/PineconeLoader/tree/v0.2.0-beta.1/samples/CSharp/DevelopmentQuality) | Set the multiplier to `2.0` before entering a single-player test game. The mod scales gameplay, graphics, sound, and technology points earned while developing features for your own games. Check the active value in the log. Compare point gains at `1.0` and `2.0` under the same conditions. Work duration, bugs, hype, and contracts follow the game’s usual rules. |
-| [Orbital Botany](https://github.com/eecler/PineconeLoader/tree/v0.2.0-beta.1/samples/OrbitalBotany) | Copy the entire folder into `Mods`. Start a single-player game and find **Orbital Botany** in the development topic list. Select it for a project, save to a test slot, then reload and verify the topic. |
+| [Weekly Milestones](https://github.com/eecler/PineconeLoader/tree/v0.2.0-beta.2/samples/CSharp/WeeklyMilestones) | Enable the mod, set the interval to `1`, and click **Write milestone status to log**. Start a single-player game, wait one week, and check the notification and log. Save to a test slot, then reload it. Compare `trackedWeeks` in the save and load log entries and wait for the next milestone. |
+| [Development Quality](https://github.com/eecler/PineconeLoader/tree/v0.2.0-beta.2/samples/CSharp/DevelopmentQuality) | Set the multiplier to `2.0` before entering a single-player test game. The mod scales gameplay, graphics, sound, and technology points earned while developing features for your own games. Check the active value in the log. Compare point gains at `1.0` and `2.0` under the same conditions. Work duration, bugs, hype, and contracts follow the game’s usual rules. |
+| [Orbital Botany](https://github.com/eecler/PineconeLoader/tree/v0.2.0-beta.2/samples/OrbitalBotany) | Copy the entire folder into `Mods`. Start a single-player game and find **Orbital Botany** in the development topic list. Select it for a project, save to a test slot, then reload and verify the topic. |
 
 ## Content API
 
