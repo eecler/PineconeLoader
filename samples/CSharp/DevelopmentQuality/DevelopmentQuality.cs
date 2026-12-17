@@ -38,7 +38,7 @@ public sealed class DevelopmentQuality : Mod
             return;
 
         var studio = work.mS_;
-        if (!studio || studio.multiplayer || studio.myID < 100000 || work.ownerID != studio.myID ||
+        if (!studio || studio.myID < 100000 || work.ownerID != studio.myID ||
             work.developerID != studio.myID)
             return;
 

@@ -1,9 +1,10 @@
 {
   "Id": "mgt2.samples.development-quality",
   "Name": "Development Quality",
-  "Version": "1.0.0",
+  "Version": "1.1.0",
   "Author": "PineconeLoader",
-  "Description": "Scales employee quality points during feature development for your own games in single-player. Set the multiplier before entering a game.",
+  "Description": "Scales employee quality points during feature development for your own games in solo or matched multiplayer games. Set the multiplier before entering a game.",
+  "Multiplayer": "Synchronized",
   "Entry": "DevelopmentQuality.dll",
   "Type": "Mgt2.Samples.DevelopmentQuality",
   "GameVersions": ["BUILD REL-2025.04.08A"],
