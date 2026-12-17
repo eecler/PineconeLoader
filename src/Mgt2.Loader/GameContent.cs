@@ -137,10 +137,11 @@ internal sealed class GameContent
                 ?? throw new MissingMethodException(type.FullName, method);
             harmony.Patch(original, transpiler: new HarmonyMethod(typeof(GameContent), nameof(ExtendRead)));
         }
-        Patch(typeof(Menu_Start), nameof(Menu_Start.BUTTON_Multiplayer), prefix: nameof(BeforeMultiplayer));
-        Patch(typeof(Menu_Start), nameof(Menu_Start.BUTTON_MultiplayerJoin), prefix: nameof(BeforeMultiplayer));
-        Patch(typeof(Menu_Start), nameof(Menu_Start.BUTTON_NewGame), prefix: nameof(BeforeNewGame));
-        Patch(typeof(Menu_Start), nameof(Menu_Start.BUTTON_Sandbox), prefix: nameof(BeforeNewGame));
+        Patch(typeof(mainScript), nameof(mainScript.UnlockRandomThemeAndGenre),
+            prefix: nameof(PrepareClientTopics), postfix: nameof(UnlockPackTopics));
+        Patch(typeof(mpCalls), nameof(mpCalls.SERVER_Get_Topics), prefix: nameof(CheckTopics), postfix: nameof(AfterTopics));
+        Patch(typeof(mpCalls), nameof(mpCalls.SERVER_Get_Genres), prefix: nameof(CheckGenres));
+        Patch(typeof(loadSavegame), "ShouldMultiplayerSavegameLoad", prefix: nameof(BeforeNetworkLoad));
         Patch(typeof(genres), nameof(genres.GetScreenshot), prefix: nameof(UseBaseScreenshots));
         Patch(typeof(genres), nameof(genres.GetScreenshotTexture2D), prefix: nameof(UseBaseScreenshots));
         Patch(typeof(mainScript), nameof(mainScript.LoadContent), postfix: nameof(AfterLoadContent));
@@ -180,24 +181,49 @@ internal sealed class GameContent
     private static string Expand(string original, string filename, Component component)
     {
         var game = component.GetComponent<mainScript>();
-        return game && !game.multiplayer ? current.catalogs.Expand(filename, original) : original;
+        return game ? current.catalogs.Expand(filename, original) : original;
     }
 
-    // The game caches platforms and publishers when leaving setup. It skips the
-    // entire catalog load if a platform still exists in the current scene.
-    private static bool BeforeMultiplayer() => AllowSetup(true);
-    private static bool BeforeNewGame() => AllowSetup(false);
-
-    private static bool AllowSetup(bool multiplayer)
+    private static void CheckGenres(mpCalls.s_Genres msg)
     {
-        if (!current.catalogs.Any || !GameObject.FindGameObjectWithTag("Platform")) return true;
-        var game = GameObject.FindGameObjectWithTag("Main").GetComponent<mainScript>();
-        bool extended = current.worlds.TryGetValue(game.GetComponent<themes>(), out var world) && world.Ids.Count > 0;
-        if (extended != multiplayer) return true;
-        game.guiMain_.MessageBox(game.GetComponent<settingsScript>().language == 9
-            ? "Перезапустите игру перед сменой режима. В памяти остался каталог предыдущей партии."
-            : "Restart before switching modes. The previous setup's catalog is still in memory.", closeMenu: false);
-        return false;
+        if (Multiplayer.Profile.Length != 0 && msg.genres_LEVEL.Length != current.catalogs.Snapshot().Count("Genres"))
+            throw new InvalidDataException("Unexpected network genre count.");
+    }
+
+    // MGT2 installs the host's genres, reads local topic names, then randomizes research.
+    // The later s_Topics message reshapes its matrix using the local topic count.
+    private static void PrepareClientTopics(mainScript __instance)
+    {
+        if (!__instance.multiplayer || !__instance.mpCalls_.isClient || Multiplayer.Profile.Length == 0) return;
+        var catalog = __instance.GetComponent<themes>();
+        if (catalog.themes_LEVEL.Length != VanillaTopics) return;
+        var layout = current.catalogs.Snapshot();
+        current.worlds.Remove(catalog);
+        current.worlds.Add(catalog, layout);
+        current.layouts.Remove(catalog);
+        ApplyGenreFit(catalog, layout);
+        current.Apply(catalog, __instance.GetComponent<textScript>(), null, layout);
+    }
+
+    private static void CheckTopics(mpCalls __instance, mpCalls.s_Topics msg)
+    {
+        if (Multiplayer.Profile.Length == 0) return;
+        var count = VanillaTopics + current.topics.Count;
+        if (msg.themes_MGSR.Length != count || msg.themes_FITGENRE.Length != count * current.catalogs.Snapshot().Count("Genres")
+            || __instance.mS_.GetComponent<themes>().themes_LEVEL.Length != count)
+            throw new InvalidDataException("Unexpected network topic dimensions.");
+    }
+
+    private static void AfterTopics(mpCalls __instance) => UnlockPackTopics(__instance.mS_);
+
+    private static void UnlockPackTopics(mainScript __instance)
+    {
+        if (!__instance.multiplayer) return;
+        var catalog = __instance.GetComponent<themes>();
+        if (!current.layouts.TryGetValue(catalog, out var ids)) return;
+        for (int i = 0; i < ids.Length; i++)
+            if (current.topics[ids[i]].InitiallyResearched)
+                catalog.themes_RES_POINTS_LEFT[VanillaTopics + i] = 0f;
     }
 
     private static void UseBaseScreenshots(genres __instance, ref int genre_)
@@ -212,15 +238,6 @@ internal sealed class GameContent
         var catalog = __instance.GetComponent<themes>();
         try
         {
-            if (__instance.multiplayer)
-            {
-                if (current.layouts.TryGetValue(catalog, out _))
-                {
-                    __instance.GetComponent<textScript>().LoadContent_Themes();
-                    current.layouts.Remove(catalog);
-                }
-                return;
-            }
             if (!current.worlds.TryGetValue(catalog, out var layout))
             {
                 layout = current.catalogs.Snapshot();
@@ -244,6 +261,7 @@ internal sealed class GameContent
         catch (Exception e)
         {
             current.log("Could not apply content packs: " + e);
+            if (__instance.multiplayer) throw;
         }
     }
 
@@ -256,7 +274,8 @@ internal sealed class GameContent
 
     private static void AfterSaveThemes(savegameScript __instance, ES3Writer writer)
     {
-        if (__instance.GetComponent<mainScript>().multiplayer) return;
+        if (__instance.GetComponent<mainScript>().multiplayer && Multiplayer.Profile.Length != 0)
+            writer.Write<string>(NetworkProfile.SaveKey, Multiplayer.Profile);
         var catalog = __instance.GetComponent<themes>();
         if (current.layouts.TryGetValue(catalog, out var ids) && ids.Length > 0)
             writer.Write<string>(SaveKey, string.Join("\n", ids));
@@ -266,9 +285,6 @@ internal sealed class GameContent
 
     private static void AfterLoadThemes(savegameScript __instance, ES3Reader reader)
     {
-        var game = __instance.GetComponent<mainScript>();
-        if (game.multiplayer) return;
-
         // The game holds an exclusive read handle throughout savegameScript.Load.
         var layout = current.ReadCatalogs(reader);
         var catalog = __instance.GetComponent<themes>();
@@ -307,7 +323,7 @@ internal sealed class GameContent
     private static bool BeforeLoadButton(int i)
     {
         var game = GameObject.FindGameObjectWithTag("Main")?.GetComponent<mainScript>();
-        return !game || game.multiplayer || current.CanLoad(game, i);
+        return !game || current.CanLoad(game, i, game.multiplayer);
     }
 
     private static void BeforePendingLoad(loadSavegame __instance)
@@ -317,11 +333,20 @@ internal sealed class GameContent
             PlayerPrefs.SetInt("LoadSavegame", -1);
     }
 
-    private bool CanLoad(mainScript game, int slot)
+    private static void BeforeNetworkLoad(loadSavegame __instance)
+    {
+        var slot = PlayerPrefs.GetInt("LoadMPSavegame", -1);
+        if (slot >= 0 && !current.CanLoad(__instance.GetComponent<mainScript>(), slot, true))
+            PlayerPrefs.SetInt("LoadMPSavegame", -1);
+    }
+
+    private bool CanLoad(mainScript game, int slot, bool network = false)
     {
         try
         {
-            ReadSave(game.GetSavegameTitle() + slot + ".sav");
+            if (network && !Mirror.NetworkClient.active)
+                throw new InvalidDataException("Open a multiplayer lobby first.");
+            ReadSave((network ? "mp" : game.GetSavegameTitle()) + slot + ".sav", network);
             return true;
         }
         catch (Exception e)
@@ -341,14 +366,19 @@ internal sealed class GameContent
         }
     }
 
-    private SavedTopics ReadSave(string filename)
+    private SavedTopics ReadSave(string filename, bool network)
     {
         using var reader = ES3Reader.Create(filename);
         if (reader == null)
             throw new FileNotFoundException("The save file is missing.");
 
-        ReadCatalogs(reader);
-        return ReadSave(reader);
+        var layout = ReadCatalogs(reader);
+        var saved = ReadSave(reader);
+        if (network && (!NetworkProfile.Matches(Multiplayer.Profile, reader.Read<string>(NetworkProfile.SaveKey, null))
+            || LayoutHash(layout, saved.Ids) != LayoutHash()
+            || !layout.BaseGenres.SequenceEqual(catalogs.Snapshot().BaseGenres)))
+            throw new InvalidDataException("Multiplayer profile or catalog order differs from this save.");
+        return saved;
     }
 
     private SavedTopics ReadSave(ES3Reader reader)
