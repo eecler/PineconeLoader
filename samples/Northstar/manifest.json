@@ -3,7 +3,7 @@
   "Name": "Northstar",
   "Version": "1.0.0",
   "Author": "PineconeLoader",
-  "Description": "Adds a genre, topic, developer, console, two technologies, a CPU and a console feature. Start a new single-player game.",
+  "Description": "Adds a genre, topic, developer, console, two technologies, a CPU and a console feature. Start a new solo or multiplayer game.",
   "GameVersions": ["BUILD REL-2025.04.08A"],
   "Content": "content.json"
 }

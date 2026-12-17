@@ -4,6 +4,7 @@
   "Version": "1.0.0",
   "Author": "Your name",
   "Description": "Writes the installed game's build and current language to the mod loader log.",
+  "Multiplayer": "Client",
   "Entry": "CSharpMod.dll",
   "Type": "YourName.CSharpStarter",
   "GameVersions": ["BUILD REL-2025.04.08A"]
