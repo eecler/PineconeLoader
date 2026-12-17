@@ -36,6 +36,8 @@ namespace Mgt2.Loader
         private mainScript Current => current ? current! : throw new InvalidOperationException("No active game scene.");
         private mainScript World => IsWorldReady ? Current : throw new InvalidOperationException("No active world.");
 
+        internal void SuspendWorld() => worldReady = false;
+
         internal void Bind(mainScript game)
         {
             if (current == game)
@@ -155,7 +157,7 @@ namespace Mgt2.Loader
         private void Ready(bool loaded)
         {
             worldReady = true;
-            if (IsMultiplayer) host.RestoreSharedState();
+            if (IsMultiplayer) host.RestoreSharedState(loaded);
             host.Log($"World ready, multiplayer={IsMultiplayer}, host={IsHost}, loadedFromSave={loaded}.");
             host.Dispatch(nameof(Mod.OnWorldReady), mod => mod.OnWorldReady(this, loaded));
         }

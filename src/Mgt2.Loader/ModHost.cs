@@ -36,20 +36,22 @@ namespace Mgt2.Loader
         private IEnumerable<ModInfo> SharedMods => active.Where(m =>
             m.Instance != null && m.Manifest!.Mode == ModMode.Synchronized);
 
-        internal void RestoreSharedState()
+        internal void RestoreSharedState(bool loading)
         {
             foreach (var mod in SharedMods)
             {
-                if (Game.IsHost) Multiplayer.Publish(mod.Id, mod.Context!.GetSaveData());
+                if (Game.IsHost) Multiplayer.Publish(mod.Id, mod.Context!.GetSaveData(), loading);
                 else RemoteState.Apply(mod.Id, SaveData);
             }
         }
 
-        internal void ReceiveSharedState(string id, string? json)
+        internal void ReceiveSharedState(string id, string? json, bool loading)
         {
             var mod = SharedMods.FirstOrDefault(m => m.Id == id)
                 ?? throw new InvalidDataException("Unknown shared mod ID.");
             RemoteState.Receive(id, json);
+            // MGT2 restores the host first. Never dispatch a snapshot into the old client world.
+            if (loading) Game.SuspendWorld();
             if (!Game.IsWorldReady) return;
             RemoteState.Apply(id, SaveData);
             try { mod.Instance!.OnSharedStateChanged(json); }
