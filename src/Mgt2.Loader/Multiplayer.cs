@@ -41,9 +41,11 @@ internal static class Multiplayer
 
     private static bool AllowSend(NetworkConnection __instance, ArraySegment<byte> __0)
     {
-        if (Profile.Length == 0 || __instance.isAuthenticated || __instance is not NetworkConnectionToClient)
-            return true;
-        return __0.Count >= 2 && BitConverter.ToUInt16(__0.Array, __0.Offset) == NetworkMessageId<ProfileReply>.Id;
+        if (Profile.Length == 0 || __instance.isAuthenticated) return true;
+        // mpMain may also send player info while the client is still waiting for a reply.
+        ushort allowed = __instance is NetworkConnectionToClient
+            ? NetworkMessageId<ProfileReply>.Id : NetworkMessageId<ProfileRequest>.Id;
+        return __0.Count >= 2 && BitConverter.ToUInt16(__0.Array, __0.Offset) == allowed;
     }
 
     internal static void Error(string detail)
